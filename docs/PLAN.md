@@ -35,7 +35,7 @@ Lo que había en `Digi-web`:
 1. **Público:** listado de torneos con filtros (fecha, formato, tienda, arquetipo) y detalle de cada torneo con su top.
 2. **Público:** dashboard de meta (presencia en top por arquetipo, victorias, distribución por color, tendencia mensual), con filtros.
 3. **Público:** página por arquetipo (historial, resultados recientes, listas).
-4. **Reporteros con cuenta:** envían reportes de torneo (top 4 u 8).
+4. **Reporteros con cuenta:** envían reportes de torneo (top 4, 8 o 16).
 5. **Moderación:** un admin aprueba los reportes antes de que cuenten (con el admin de Django, sin construir UI).
 
 **Fuera de alcance, a propósito:** registro público de usuarios, base de cartas y parseo de decklists, perfiles y ranking de jugadores, otros juegos, tiempo real, app móvil. Quedan en "Ideas post-MVP" (sección 11).
@@ -94,14 +94,18 @@ Placement    tournament → Tournament, position, player_name,
              único (tournament, position)
 ```
 
-**Formatos:** Store Tournament, Evo-Cup, Regional, Casual, Regulation Battle (los mismos de v1).
+**Formatos:** Store Tournament, Evo-Cup, Regional, Finals, Casual, Regulation Battle.
+
+> El detalle vigente del modelo (diagrama, reglas y colores) está en `docs/modelo-datos.md`.
 
 **Lectura de data engineer:** `Placement` es la tabla de hechos; `Store`, `Archetype`, `Color`, fecha y formato son dimensiones. Cada gráfico del dashboard es una agregación sobre `Placement` filtrada por dimensiones: un esquema estrella chiquito.
 
 **Reglas de validación (en el servidor, no sólo en el formulario):**
 
 - Posiciones consecutivas desde 1, sin repetir.
-- Top de 4 u 8, y nunca más grande que el número de participantes.
+- Top de 4, 8 o 16, y nunca más grande que el número de participantes (top 32 queda fuera por ahora).
+- `player_name` opcional.
+- Colores: se guardan todos; la categoría se calcula (1 = Mono, 2 = Dual, 3 o más = Multicolor).
 - Si es rogue: `rogue_name` obligatorio y `archetype` vacío. Si no: al revés.
 - Fecha del torneo no futura.
 
@@ -148,7 +152,7 @@ Cada fase tiene: objetivo, qué construyes, qué conceptos aprendes, cuándo est
   - ✅ Repo nuevo `digi-meta` (público); v1 queda en `Digi-web` con el tag `v1-pocketbase`.
   - ✅ Estructura monorepo: `backend/`, `frontend/`, `infra/`, `docs/`, `.github/workflows/`, más `.gitattributes`, `.gitignore`, `.editorconfig` y README.
   - ✅ Herramientas: Git, Python 3.13 (`py`), uv, Node 24, Docker, gh. Terraform y AWS CLI se instalan en la Fase 6.
-  - ⏳ En `docs/`: diagrama entidad-relación y las primeras ADR (sesión vs JWT, EC2 vs ECS).
+  - ✅ En `docs/`: ADR 0001 (monorepo), ADR 0002 (sesión vs JWT) y `modelo-datos.md` con el diagrama entidad-relación.
 - **Aprendes:** monorepo, ADR (Architecture Decision Records), por qué se diseña el modelo de datos antes que el código.
 - **Lista cuando:** el repo tiene su estructura, el README y las primeras ADR.
 
@@ -281,7 +285,7 @@ Cada fase tiene: objetivo, qué construyes, qué conceptos aprendes, cuándo est
 
 ## Progreso
 
-- [ ] Fase 0 — Diseño y setup (repo y estructura ✅ · ADRs y diagrama ER pendientes)
+- [x] Fase 0 — Diseño y setup
 - [ ] Fase 1 — Modelos, admin y Postgres local
 - [ ] Fase 2 — API REST + tests + CI
 - [ ] Fase 3 — Auth, permisos y moderación
