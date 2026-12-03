@@ -1,0 +1,156 @@
+/*
+ * Sistema de diseño de Digi Meta.
+ *
+ * Principio central: el único color "con color" de la página es el de las
+ * cartas. La interfaz (botones, links, bordes) es neutra, así que cuando algo
+ * es rojo o azul siempre significa "rojo o azul del juego".
+ *
+ * Tailwind v4 lee los tokens de @theme y genera las clases: --color-panel
+ * → bg-panel, text-panel, border-panel; --font-dot → font-dot; etc.
+ */
+@import 'tailwindcss';
+
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-500.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-600.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-700.css';
+@import '@fontsource-variable/doto/index.css';
+
+@theme {
+  /* Superficies: azul noche, de la más profunda a la más elevada. */
+  --color-noche: #10172a;
+  --color-panel: #172036;
+  --color-panel-2: #1f2a44;
+  --color-linea: #2c3856;
+  --color-linea-2: #3a4768;
+
+  /* Tinta: texto principal, secundario y terciario (todos ≥ 4.5:1 sobre panel). */
+  --color-tinta: #e9edf5;
+  --color-tinta-2: #a3aec6;
+  --color-tinta-3: #7c88a4;
+
+  /* Los 7 colores del juego. Negro y Blanco llevan un anillo para verse
+     sobre fondos oscuros (ver ColorSpine). */
+  --color-game-red: #e5484d;
+  --color-game-blue: #3d8bf2;
+  --color-game-yellow: #f2c230;
+  --color-game-green: #2ead6b;
+  --color-game-black: #05070d;
+  --color-game-purple: #a274ec;
+  --color-game-white: #f4f5f8;
+
+  /* Estados (sólo para mensajes de error/éxito, siempre con ícono + texto). */
+  --color-peligro: #ff7a7f;
+  --color-ok: #53c58a;
+
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-cond: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
+  /* Doto: tipografía de matriz de puntos, como la pantalla LCD de un V-Pet.
+     Se usa SÓLO en el logo y en los números de posición del top. */
+  --font-dot: 'Doto Variable', ui-monospace, monospace;
+
+  /* Escala tipográfica 1.25 (cuarta mayor) sobre 16 px. */
+  --text-xs: 0.8rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.35;
+  --text-xl: 1.5625rem;
+  --text-xl--line-height: 1.2;
+  --text-2xl: 1.953rem;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 2.441rem;
+  --text-3xl--line-height: 1.08;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-noche);
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-cond);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Foco visible SÓLO con teclado (focus-visible), nunca oculto. */
+  :focus-visible {
+    outline: 2px solid var(--color-tinta);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  ::selection {
+    background: var(--color-tinta);
+    color: var(--color-noche);
+  }
+
+  /* Cifras de ancho fijo sólo donde se alinean en columna (tablas, ejes). */
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Link de texto: subrayado sutil que se refuerza al pasar el mouse. */
+  .link {
+    text-decoration-line: underline;
+    text-decoration-color: var(--color-linea-2);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    transition: text-decoration-color 120ms ease;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Esqueleto de carga: una pulsación suave, desactivada si el usuario
+     pidió menos movimiento. */
+  .skeleton {
+    background: var(--color-panel-2);
+    border-radius: var(--radius-sm);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
