@@ -289,7 +289,7 @@ Cada fase tiene: objetivo, qué construyes, qué conceptos aprendes, cuándo est
 - [ ] Fase 1 — Modelos, admin y Postgres local
 - [ ] Fase 2 — API REST + tests + CI
 - [ ] Fase 3 — Auth, permisos y moderación
-- [ ] Fase 4 — Frontend conectado
+- [ ] Fase 4 — Frontend conectado (interfaz lista con datos de prueba en `feat/frontend-rediseno`; falta conectarla, ver `docs/frontend-rediseno.md`)
 - [ ] Fase 5 — Dashboard
 - [ ] Fase 6 — Producción en AWS
 - [ ] Fase 7 — CD, observabilidad y pulido
