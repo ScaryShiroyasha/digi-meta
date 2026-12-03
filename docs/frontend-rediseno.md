@@ -6,14 +6,21 @@
 ## Resumen en 30 segundos
 
 - Están todas las pantallas del MVP: Inicio, Torneos (filtros + paginación),
-  Detalle de torneo, Meta (dashboard), ficha de Arquetipo, Ingresar y Reportar.
-- Los datos salen de un **generador determinista** (~80 torneos en 8 meses) y de
-  funciones que calculan las métricas igual que lo hará Django en la Fase 5.
+  Detalle de torneo, Meta (dashboard), **Comparar ediciones**, ficha de Arquetipo,
+  Ingresar y Reportar.
+- Todo se mira **por edición** (el formato de juego: BT-24, BT-25, BT-26), con las
+  fechas reales de lanzamiento. Por defecto se muestra la edición vigente.
+- Cada mazo se muestra con su **carta clave**. Mientras no haya imágenes, aparece un
+  marcador con los colores y las iniciales del mazo.
+- Los datos salen de un **generador determinista** (~110 torneos desde BT-24) con una
+  historia armada a propósito: Chronomon aparece en BT-26, Blue Flare se cae del meta.
+  Las métricas se calculan igual que lo hará Django en la Fase 5.
 - Las páginas no saben que los datos son falsos: le piden todo a un objeto `api`.
   En la Fase 4 cambias **una línea** (`src/api/client.ts`) para usar la API real.
-- Queda para ti lo central de la Fase 4: cliente HTTP, tipos generados desde
-  OpenAPI, autenticación y errores del servidor (detalle al final).
-- 128 tests pasan (`npm test`), `tsc` y el lint sin errores, y el build de producción funciona.
+- Queda para ti: el backend de ediciones e imágenes (ADR 0003) y lo central de la
+  Fase 4: cliente HTTP, tipos generados desde OpenAPI, autenticación y errores del
+  servidor (detalle al final).
+- 172 tests pasan (`npm test`), `tsc` y el lint sin errores, y el build de producción funciona.
 
 ## Cómo correrlo
 
@@ -33,6 +40,19 @@ npm run build      # build de producción en dist/
 > en vez de ESLint. Además: React 19, React Router 8, Tailwind 4, TanStack Query 5,
 > Recharts 3, react-hook-form 7.
 
+## Pantallas y rutas
+
+| Ruta | Qué muestra |
+|---|---|
+| `/` | Los 5 mazos que más llegan al top en la edición vigente, qué subió y qué bajó respecto de la edición anterior, y los últimos torneos como tarjetas con su top 4 (la idea de la v1) |
+| `/meta?edicion=bt-26&tipo=&tienda=` | Dashboard de una edición: tabla de presencia, victorias y conversión, evolución por edición y presencia por color |
+| `/meta/comparar?desde=bt-25&hasta=bt-26` | Qué mazos entraron al meta, salieron, subieron o bajaron entre dos ediciones, más un gráfico con todos los mazos |
+| `/arquetipos/:slug` | Ficha de un mazo: carta clave, números de la edición, evolución por edición, resultados por posición y recientes |
+| `/torneos` | Listado con filtros (edición, tipo, tienda, arquetipo) |
+| `/torneos/:id` | Detalle con el top completo |
+| `/reportar` | Formulario de reporte; la edición se propone según la fecha |
+| `/ingresar` | Login (sólo la interfaz) |
+
 ## Dirección visual
 
 **Principio central:** el único color "con color" de la página es el de las cartas.
@@ -49,14 +69,18 @@ Botones, links y bordes son neutros. Así, cuando algo es rojo o azul, significa
 
 - **Tipografía:** IBM Plex Sans (texto y tablas) + IBM Plex Sans Condensed (títulos).
   **Doto**, una fuente de matriz de puntos como la pantalla LCD de un V-Pet, se usa
-  sólo en el logo y en los números de posición del top: es el detalle memorable.
-- **La franja de color** (`ColorSpine`) acompaña a cada mazo en toda la app, como la
-  banda de color del marco de una carta. Negro y Blanco llevan un anillo para verse
-  sobre fondo oscuro; un rogue se dibuja con rayas neutras.
+  sólo en el logo, en los números de posición y en las iniciales del marcador de carta.
+- **La carta clave** (`DeckArt`) identifica al mazo donde es protagonista (rankings,
+  tops, comparaciones). Abajo lleva una franja con los colores del mazo, así el color
+  no depende de la imagen. En tablas densas basta la **franja de color** (`ColorSpine`).
 - **Filas antes que tarjetas:** los datos van en tablas y listas con líneas finas.
-  Sólo es "tarjeta" lo que es un objeto en sí (el último torneo, cada mini gráfico).
-- Todos los tokens están en `src/styles/index.css`. Volver a los colores de la v1
-  es cambiar ese archivo.
+  Sólo es "tarjeta" lo que es un objeto en sí (un torneo, cada mini gráfico).
+- Todos los tokens están en `src/styles/index.css`.
+
+**De la v1** tomé la portada como "meta report", los torneos como tarjetas con su
+top 4 y el 1° lugar destacado (aquí en blanco y el resto en gris, para no gastar color
+fuera de las cartas). La paleta de la v1 (azul, violeta, esmeralda, naranja...) chocaba
+con los 7 colores del juego, por eso no la reutilicé.
 
 ## Estructura
 
@@ -72,28 +96,33 @@ frontend/src/
 │   ├── queries.ts           Todas las consultas (queryKey + queryFn)
 │   ├── constants.ts         PAGE_SIZE (debe calzar con DRF)
 │   └── mock/
-│       ├── seed.ts          Tiendas y arquetipos de demo
+│       ├── seed.ts          Tiendas, ediciones reales y arquetipos de demo
 │       ├── generate.ts      Generador determinista de torneos
 │       ├── stats.ts         ⭐ Cálculo de métricas = especificación de la Fase 5
 │       └── mockApi.ts       Implementación de prueba de la interfaz Api
-├── lib/                     Fechas, etiquetas, filtros de la URL, utilidades de gráficos
+├── lib/
+│   ├── editions.ts          Edición vigente, anterior, próxima, la de la URL
+│   ├── compare.ts           ⭐ Comparación entre ediciones (umbrales y grupos)
+│   ├── filters.ts           Filtros de la URL ↔ filtros de la API
+│   └── chart.ts, dates.ts, labels.ts, deck.ts
 ├── components/
-│   ├── deck/                ColorSpine, DeckName, RankNumeral
+│   ├── deck/                DeckArt, ColorSpine, DeckName, RankNumeral, EditionTag
 │   ├── charts/              TrendChart (Recharts), barras en HTML
-│   ├── filters/             Filtros conectados a la URL
-│   ├── tournaments/         Tabla de torneos y lista del top
+│   ├── filters/             Filtros conectados a la URL + useEditionScope
+│   ├── tournaments/         Tarjeta, tabla y top de un torneo
 │   ├── layout/              Barra superior, logo, pie
 │   └── ui/                  Botón, campos de formulario, estados (carga, vacío, error)
-└── pages/                   Una carpeta/archivo por pantalla
+└── pages/                   Un archivo por pantalla (Meta, Arquetipo y Comparar con lazy)
 ```
 
 ## Cómo viaja un dato (ejemplo: el dashboard)
 
 ```
-URL /meta?periodo=180d&formato=evo_cup
-  │  readStatsFilters()            lib/filters.ts
+URL /meta?edicion=bt-26&tipo=evo_cup
+  │  useEditionScope(): pide /api/editions/ y resuelve "bt-26"
+  │  (sin ?edicion= → la edición vigente hoy)
   ▼
-{ format: 'evo_cup', date_from: '2026-06-06' }
+readStatsFilters()  →  { edition: 'bt-26', format: 'evo_cup' }
   │  useQuery(queries.metaStats(filtros))
   ▼
 queryKey ['stats', 'meta', filtros]  ──► ¿está en caché y fresco? → lo devuelve
@@ -108,12 +137,32 @@ Puntos para mirar con calma:
 
 - **Los filtros viven en la URL**, no en `useState`: se pueden compartir por link,
   sobreviven a recargar y el botón "atrás" funciona.
+- **Consulta que depende de otra:** las estadísticas esperan a que lleguen las
+  ediciones, porque sin ellas no se sabe cuál es la vigente (`useEditionScope`).
+- **Dos consultas, un cálculo:** la comparación pide `/stats/meta/` dos veces (una por
+  edición) y las cruza en `lib/compare.ts`. La de la edición vigente ya está en caché
+  si vienes del Inicio o del Meta.
 - **`keepPreviousData`**: al cambiar un filtro, la tabla anterior queda atenuada
   mientras llegan los datos nuevos, en vez de parpadear con un esqueleto.
-- **Consulta dependiente** en Inicio: el detalle del último torneo espera a saber
-  su id (`enabled`).
-- **Lazy loading:** Meta y Arquetipo cargan Recharts sólo cuando entras a esas páginas
-  (`pages/lazyPages.ts`). Mira en `npm run build` cómo queda en otro archivo JS.
+- **Lazy loading:** Meta, Arquetipo y Comparar cargan su código (y Recharts) sólo
+  cuando entras (`pages/lazyPages.ts`). En `npm run build` se ven en archivos JS aparte.
+
+## Ediciones, comparación e imágenes
+
+Las decisiones están en la [ADR 0003](decisiones/0003-ediciones-e-imagenes.md)
+(propuesta, para que la revises y la aceptes o la cambies). En corto:
+
+- **`Edition`** es un catálogo nuevo (`code`, `name`, `slug`, `release_date`) y cada
+  torneo guarda su edición. El formulario la propone según la fecha y valida que la
+  edición haya salido a más tardar ese día.
+- **La evolución es por edición**, no por mes. La edición en curso se dibuja con un
+  punto hueco, porque sus números todavía cambian.
+- **Comparar:** "en el meta" = presencia ≥ 3 %; "entró/salió" = cruzó ese umbral;
+  "subió/bajó" = cambió 2 puntos porcentuales o más; "nuevo" = 0 puestos en la
+  edición anterior. Con menos de 10 torneos en una edición aparece una advertencia.
+- **Imágenes:** la API entrega `image_url` (o `null`). El componente `DeckArt` recorta
+  el arte de la carta (mitad superior) y, si no hay imagen o no carga, muestra el
+  marcador. La demo no trae imágenes: no podía usar el arte oficial de las cartas.
 
 ## Los datos de prueba como especificación del backend
 
@@ -125,21 +174,31 @@ Campos que el frontend espera y conviene que tus serializers entreguen:
 
 | Endpoint | Campo | Por qué |
 |---|---|---|
-| `GET /api/tournaments/` | `top_size`, `winner` | La tabla muestra el tamaño del top y el ganador sin pedir el detalle |
+| `GET /api/editions/` | `code`, `name`, `slug`, `release_date` | Selectores de edición y "edición vigente" |
+| `GET /api/archetypes/` | `key_card`, `image_url` | La carta clave en toda la app |
+| `GET /api/tournaments/` | `edition`, `top_size`, `top4` | Las tarjetas muestran el top 4 sin pedir el detalle |
 | `GET /api/stats/meta/` | `rogue` aparte de `rows` | Los rogue no tienen arquetipo, pero ocupan puestos |
+| `GET /api/stats/trend/` | `editions`, `series[].points[]` por edición | Evolución por edición (ignora `?edition=`) |
 | `GET /api/stats/colors/` | `rogue_slots` | Para explicar por qué no suman al gráfico |
-| `GET /api/archetypes/{slug}/stats/` | `finishes`, `best_finish`, `recent` | La ficha del arquetipo |
+| `GET /api/archetypes/{slug}/stats/` | `finishes`, `best_finish`, `by_edition`, `recent` | La ficha del arquetipo |
 
 Si prefieres otra forma, cambia `types.ts` y TypeScript te marcará cada lugar que ajustar.
 
-Dos decisiones de datos que tomé y conviene que revises:
+## Lo que queda para ti
 
-1. **El mes en curso no se grafica** en las tendencias: con 1 o 2 torneos da picos
-   de 0 % o 25 % que no significan nada (`lib/chart.ts`).
-2. **Las líneas son rectas entre meses**, no curvas: con pocos puntos, una curva
-   inventa valores intermedios.
+### Backend (Fases 1 y 2), por la ADR 0003
 
-## Lo que queda para ti (Fase 4)
+1. **Modelo `Edition`** en `catalog`, con su admin, y una data migration que cargue
+   BT-24, BT-25, BT-26 y BT-27 (fechas en la ADR).
+2. **`Tournament.edition`** (FK, `PROTECT`) y la validación "la edición salió a más
+   tardar el día del torneo" en `clean()` y en el serializer.
+3. **`Archetype.key_card`** e **`Archetype.image`** (`ImageField`; necesitas Pillow y
+   `MEDIA_ROOT`/`MEDIA_URL` en local). El serializer entrega `image_url` absoluta.
+4. **Top 4 en el listado sin N+1:**
+   `Prefetch('placements', queryset=Placement.objects.filter(position__lte=4).select_related('archetype'), to_attr='top4_list')`.
+5. **Filtro `edition`** por slug en django-filter, para torneos y estadísticas.
+
+### Frontend (Fase 4)
 
 Buscar `TODO(Fase 4)` en el código te lleva a cada punto.
 
@@ -167,18 +226,19 @@ Buscar `TODO(Fase 4)` en el código te lleva a cada punto.
 1. Si dos componentes llaman `useQuery(queries.stores())` al mismo tiempo, ¿cuántas
    peticiones se hacen y por qué?
 2. ¿Qué pasaría si la `queryKey` de `metaStats` no incluyera los filtros?
-3. `reportRules.ts` valida que el top no sea más grande que los participantes.
-   ¿Por qué igual hay que validarlo en el serializer de Django?
-4. ¿Por qué `toPayload()` manda `archetype: null` cuando el puesto es rogue, aunque
-   el usuario haya elegido un arquetipo antes de marcar la casilla?
-5. En `/meta` la columna dice "Presencia en top" y no "Meta share". ¿Qué dato
+3. `reportRules.ts` valida que la edición haya salido antes del torneo. ¿Por qué igual
+   hay que validarlo en Django?
+4. ¿Por qué guardamos la edición del torneo en vez de calcularla siempre desde la fecha?
+5. Un mazo pasa de 2,9 % a 3,0 % de presencia y aparece como "entró al meta". ¿Es un
+   cambio real? ¿Qué información de la página te ayuda a no sobreinterpretarlo?
+6. En `/meta` la columna dice "Presencia en top" y no "Meta share". ¿Qué dato
    necesitarías registrar para poder calcular un meta share real?
 
-## Lo que no pude hacer
+## Pendientes y límites
 
-- No pude leer el repo `Digi-web` (la v1), así que el tema visual es nuevo en vez de
-  partir de `theme.css`. Si algo de la v1 vale la pena rescatar, se integra fácil.
 - Los nombres y colores de los arquetipos de demo son ilustrativos; las tiendas son
-  inventadas.
-- Los campos de fecha se muestran en el formato del idioma del navegador (son
-  `<input type="date">` nativos).
+  inventadas. Las ediciones y sus fechas sí son reales.
+- No hay imágenes de cartas en la demo (sólo marcadores).
+- El selector de arquetipo del formulario es un `<select>` nativo: no puede mostrar
+  imágenes. Cuando haya más de ~30 arquetipos convendrá un autocompletado con
+  búsqueda y miniaturas (como el `AutocompleteInput` de la v1, con roles ARIA de combobox).
