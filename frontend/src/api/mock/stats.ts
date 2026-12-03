@@ -6,12 +6,14 @@
  * forma que debería responder el endpoint, y sus tests (stats.test.ts) son
  * los mismos casos que vas a querer probar en el backend.
  */
-import { monthOf, monthsBetween } from '@/lib/dates'
+import { sortByRelease } from '@/lib/editions'
 import type {
   Archetype,
   ArchetypeStats,
   ColorBucket,
   ColorStats,
+  Edition,
+  EditionPoint,
   FinishBucket,
   MetaStats,
   StatsFilters,
@@ -25,6 +27,7 @@ export function applyStatsFilters(tournaments: MockTournament[], filters: StatsF
   return tournaments.filter(
     (t) =>
       t.status === 'approved' &&
+      (!filters.edition || t.edition.slug === filters.edition) &&
       (!filters.format || t.format === filters.format) &&
       (!filters.store || t.store.id === filters.store) &&
       (!filters.date_from || t.date >= filters.date_from) &&
@@ -33,8 +36,8 @@ export function applyStatsFilters(tournaments: MockTournament[], filters: StatsF
 }
 
 export function toListItem(t: MockTournament): TournamentListItem {
-  const { id, store, date, format, participants, top_size, winner } = t
-  return { id, store, date, format, participants, top_size, winner }
+  const { id, store, date, edition, format, participants, top_size, top4 } = t
+  return { id, store, date, edition, format, participants, top_size, top4 }
 }
 
 const ratio = (part: number, total: number) => (total === 0 ? 0 : part / total)
@@ -88,41 +91,45 @@ export function computeMetaStats(tournaments: MockTournament[]): MetaStats {
 }
 
 /**
- * /api/stats/trend/ — presencia mensual de los arquetipos más presentes.
- * `limit` controla cuántos arquetipos devuelve (el resto no se grafica).
+ * /api/stats/trend/ — presencia de cada arquetipo en cada edición.
+ * Recibe torneos SIN filtrar por edición (el punto es comparar ediciones).
+ * `editions` son las ediciones a incluir: aparecen todas, aunque no tengan torneos.
  */
-export function computeTrendStats(
-  tournaments: MockTournament[],
-  { limit = 6, from, to }: { limit?: number; from?: string; to?: string } = {},
-): TrendStats {
-  if (tournaments.length === 0) return { months: [], series: [] }
-  const dates = tournaments.map((t) => t.date).sort()
-  const months = monthsBetween(from ?? dates[0], to ?? dates[dates.length - 1])
+export function computeTrendStats(tournaments: MockTournament[], editions: Edition[]): TrendStats {
+  const ordered = sortByRelease(editions)
+  const slotsPerEdition = new Map<number, number>()
+  const counts = new Map<number, { archetype: Archetype; byEdition: Map<number, number>; total: number }>()
 
-  const slotsPerMonth = new Map<string, number>()
-  const countPerMonth = new Map<number, Map<string, number>>()
   for (const t of tournaments) {
-    const month = monthOf(t.date)
-    slotsPerMonth.set(month, (slotsPerMonth.get(month) ?? 0) + t.placements.length)
+    slotsPerEdition.set(t.edition.id, (slotsPerEdition.get(t.edition.id) ?? 0) + t.placements.length)
     for (const p of t.placements) {
       if (!p.archetype) continue
-      const counts = countPerMonth.get(p.archetype.id) ?? new Map<string, number>()
-      counts.set(month, (counts.get(month) ?? 0) + 1)
-      countPerMonth.set(p.archetype.id, counts)
+      const entry = counts.get(p.archetype.id) ?? {
+        archetype: p.archetype,
+        byEdition: new Map<number, number>(),
+        total: 0,
+      }
+      entry.byEdition.set(t.edition.id, (entry.byEdition.get(t.edition.id) ?? 0) + 1)
+      entry.total += 1
+      counts.set(p.archetype.id, entry)
     }
   }
 
-  const top = computeMetaStats(tournaments).rows.slice(0, limit)
-  return {
-    months,
-    series: top.map(({ archetype }) => ({
+  const series = [...counts.values()]
+    .sort((a, b) => b.total - a.total || a.archetype.name.localeCompare(b.archetype.name))
+    .map(({ archetype, byEdition }) => ({
       archetype,
-      points: months.map((month) => {
-        const appearances = countPerMonth.get(archetype.id)?.get(month) ?? 0
-        return { month, appearances, presence: ratio(appearances, slotsPerMonth.get(month) ?? 0) }
+      points: ordered.map((edition): EditionPoint => {
+        const appearances = byEdition.get(edition.id) ?? 0
+        return {
+          edition: edition.slug,
+          appearances,
+          presence: ratio(appearances, slotsPerEdition.get(edition.id) ?? 0),
+        }
       }),
-    })),
-  }
+    }))
+
+  return { editions: ordered, series }
 }
 
 /**
@@ -177,16 +184,19 @@ function finishBucket(position: number): FinishBucket {
   return '9°–16°'
 }
 
-/** /api/archetypes/{slug}/stats/ — la ficha de un arquetipo. */
+/**
+ * /api/archetypes/{slug}/stats/ — la ficha de un arquetipo.
+ * `tournaments` ya viene filtrado (edición incluida); `byEdition` es la
+ * serie por edición, que se calcula aparte sin filtrar por edición.
+ */
 export function computeArchetypeStats(
   tournaments: MockTournament[],
   archetype: Archetype,
-  { from, to, recentLimit = 8 }: { from?: string; to?: string; recentLimit?: number } = {},
+  byEdition: EditionPoint[],
+  recentLimit = 8,
 ): ArchetypeStats {
   const meta = computeMetaStats(tournaments)
   const row = meta.rows.find((r) => r.archetype.id === archetype.id)
-  const trend = computeTrendStats(tournaments, { limit: Number.MAX_SAFE_INTEGER, from, to })
-  const series = trend.series.find((s) => s.archetype.id === archetype.id)
 
   const buckets: FinishBucket[] = ['1°', '2°', '3°–4°', '5°–8°', '9°–16°']
   const finishCounts = new Map<FinishBucket, number>(buckets.map((b) => [b, 0]))
@@ -216,9 +226,7 @@ export function computeArchetypeStats(
     conversion: row?.conversion ?? 0,
     best_finish: best,
     finishes: buckets.map((bucket) => ({ bucket, count: finishCounts.get(bucket) ?? 0 })),
-    monthly:
-      series?.points ??
-      trend.months.map((month) => ({ month, appearances: 0, presence: 0 })),
+    by_edition: byEdition,
     // Los torneos ya vienen ordenados del más reciente al más antiguo.
     recent: results.slice(0, recentLimit),
   }

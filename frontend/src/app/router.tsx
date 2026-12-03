@@ -5,7 +5,7 @@
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { HomePage } from '@/pages/HomePage'
-import { ArchetypePage, MetaPage } from '@/pages/lazyPages'
+import { ArchetypePage, ComparePage, MetaPage } from '@/pages/lazyPages'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage, RouteErrorPage } from '@/pages/NotFoundPage'
 import { ReportPage } from '@/pages/report/ReportPage'
@@ -19,6 +19,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'meta', element: <MetaPage /> },
+      { path: 'meta/comparar', element: <ComparePage /> },
       { path: 'torneos', element: <TournamentsPage /> },
       { path: 'torneos/:id', element: <TournamentDetailPage /> },
       { path: 'arquetipos/:slug', element: <ArchetypePage /> },

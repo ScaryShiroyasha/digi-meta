@@ -46,9 +46,10 @@ export function TournamentDetailPage() {
               <time dateTime={tournament.data.date}>{formatLongDay(tournament.data.date)}</time>,{' '}
               {tournament.data.store.city}
             </p>
-            <dl className="mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-linea bg-linea">
+            <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-linea bg-linea sm:grid-cols-4">
               {[
-                ['Formato', FORMAT_LABELS[tournament.data.format]],
+                ['Edición', `${tournament.data.edition.code} ${tournament.data.edition.name}`],
+                ['Tipo de torneo', FORMAT_LABELS[tournament.data.format]],
                 ['Jugadores', formatInt(tournament.data.participants)],
                 ['Top', `Top ${tournament.data.top_size}`],
               ].map(([label, value]) => (

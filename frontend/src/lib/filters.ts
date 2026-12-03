@@ -1,5 +1,5 @@
 /**
- * Filtros guardados en la URL (?formato=evo_cup&tienda=2...).
+ * Filtros guardados en la URL (?edicion=bt-26&tipo=evo_cup&tienda=2...).
  *
  * ¿Por qué en la URL y no en useState? Porque así un filtro se puede
  * compartir por link, sobrevive a recargar la página y el botón "atrás"
@@ -9,19 +9,8 @@
  * datos a la API se traducen a los nombres de la API (format, store...).
  */
 import type { StatsFilters, TournamentFilters } from '@/api/types'
-import { addDays } from './dates'
+import { ALL_EDITIONS } from './editions'
 import { isFormat } from './labels'
-
-export type PeriodKey = '30d' | '90d' | '180d' | 'todo'
-
-export const PERIODS: { key: PeriodKey; label: string; days: number | null }[] = [
-  { key: '30d', label: '30 días', days: 30 },
-  { key: '90d', label: '90 días', days: 90 },
-  { key: '180d', label: '6 meses', days: 180 },
-  { key: 'todo', label: 'Todo', days: null },
-]
-
-export const DEFAULT_PERIOD: PeriodKey = '90d'
 
 function readPositiveInt(value: string | null): number | undefined {
   if (!value) return undefined
@@ -29,35 +18,25 @@ function readPositiveInt(value: string | null): number | undefined {
   return Number.isInteger(n) && n > 0 ? n : undefined
 }
 
-function readISODate(value: string | null): string | undefined {
-  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined
-}
-
-export function readPeriod(params: URLSearchParams): PeriodKey {
-  const value = params.get('periodo')
-  return PERIODS.some((p) => p.key === value) ? (value as PeriodKey) : DEFAULT_PERIOD
-}
-
 /** URL del dashboard → filtros de /api/stats/. Valores inválidos se ignoran. */
-export function readStatsFilters(params: URLSearchParams, today: string): StatsFilters {
-  const period = PERIODS.find((p) => p.key === readPeriod(params))
-  const format = params.get('formato')
+export function readStatsFilters(params: URLSearchParams, edition: string | undefined): StatsFilters {
+  const format = params.get('tipo')
   return {
+    edition,
     format: isFormat(format) ? format : undefined,
     store: readPositiveInt(params.get('tienda')),
-    date_from: period?.days ? addDays(today, -period.days) : undefined,
   }
 }
 
-/** URL del listado → filtros de /api/tournaments/. */
+/** URL del listado → filtros de /api/tournaments/ (sin edición = todas). */
 export function readTournamentFilters(params: URLSearchParams): TournamentFilters {
-  const format = params.get('formato')
+  const format = params.get('tipo')
+  const edition = params.get('edicion')
   return {
+    edition: edition && edition !== ALL_EDITIONS ? edition : undefined,
     format: isFormat(format) ? format : undefined,
     store: readPositiveInt(params.get('tienda')),
     archetype: params.get('arquetipo') || undefined,
-    date_from: readISODate(params.get('desde')),
-    date_to: readISODate(params.get('hasta')),
     page: readPositiveInt(params.get('pagina')),
   }
 }
@@ -74,7 +53,7 @@ export function withParam(params: URLSearchParams, key: string, value: string | 
   return next
 }
 
-/** Cuántos filtros activos hay (sin contar página ni período). */
+/** Cuántos filtros activos hay (sin contar la página). */
 export function countActive(params: URLSearchParams, keys: string[]) {
   return keys.filter((k) => params.get(k)).length
 }

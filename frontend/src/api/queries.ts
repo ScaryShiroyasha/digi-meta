@@ -46,6 +46,13 @@ export const queries = {
       staleTime: CATALOG_STALE_MS,
     }),
 
+  editions: () =>
+    queryOptions({
+      queryKey: ['editions'],
+      queryFn: () => api.listEditions(),
+      staleTime: CATALOG_STALE_MS,
+    }),
+
   metaStats: (filters: StatsFilters) =>
     queryOptions({
       queryKey: ['stats', 'meta', filters],

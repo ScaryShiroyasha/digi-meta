@@ -30,11 +30,31 @@ export interface Store {
   city: string
 }
 
+/**
+ * Una edición (set de booster). Define el formato de juego: un torneo se
+ * juega con las cartas disponibles hasta la última edición lanzada.
+ */
+export interface Edition {
+  id: number
+  /** Código oficial, p. ej. "BT-26". */
+  code: string
+  /** Nombre del set, p. ej. "Timeless Bonds". */
+  name: string
+  /** "bt-26": se usa en las URLs y en los filtros. */
+  slug: string
+  /** Lanzamiento en inglés ("AAAA-MM-DD"). Desde ese día rige el formato. */
+  release_date: string
+}
+
 export interface Archetype {
   id: number
   name: string
   slug: string
   colors: ColorName[]
+  /** Número de la carta clave con la que se reconoce el mazo, p. ej. "BT26-082". Puede estar vacío. */
+  key_card: string
+  /** Imagen de la carta clave. null mientras no se haya cargado: la interfaz muestra un marcador. */
+  image_url: string | null
 }
 
 /** Un mazo tal como aparece en un puesto: arquetipo conocido o rogue. */
@@ -56,11 +76,15 @@ export interface TournamentListItem {
   store: Store
   /** Fecha ISO, "AAAA-MM-DD". */
   date: string
+  /** Edición vigente cuando se jugó (el formato de juego). */
+  edition: Edition
+  /** Tipo de evento (Store Tournament, Evo-Cup...). */
   format: TournamentFormat
   participants: number
   /** Cantidad de puestos reportados: 4, 8 o 16. */
   top_size: number
-  winner: DeckRef
+  /** Los 4 primeros puestos, para mostrar el torneo sin pedir el detalle. */
+  top4: Placement[]
 }
 
 export interface TournamentDetail extends TournamentListItem {
@@ -77,6 +101,8 @@ export interface Paginated<T> {
 
 /** Filtros de /api/tournaments/. Todos opcionales. */
 export interface TournamentFilters {
+  /** Slug de la edición ("bt-26"). */
+  edition?: string
   format?: TournamentFormat
   store?: number
   /** Slug del arquetipo. */
@@ -88,6 +114,8 @@ export interface TournamentFilters {
 
 /** Filtros compartidos por los endpoints de /api/stats/. */
 export interface StatsFilters {
+  /** Slug de la edición. Sin edición = todas. */
+  edition?: string
   format?: TournamentFormat
   store?: number
   date_from?: string
@@ -116,17 +144,25 @@ export interface MetaStats {
   rogue: { appearances: number; wins: number; presence: number }
 }
 
-export interface TrendPoint {
-  /** Mes en formato "AAAA-MM". */
-  month: string
+/** Presencia de un arquetipo dentro de una edición. */
+export interface EditionPoint {
+  /** Slug de la edición. */
+  edition: string
   appearances: number
-  /** Presencia en top dentro de ese mes (0 a 1). */
+  /** Presencia en top dentro de esa edición (0 a 1). */
   presence: number
 }
 
+/**
+ * /api/stats/trend/ — presencia por edición de TODOS los arquetipos.
+ * Ignora el filtro de edición (justamente compara ediciones); respeta
+ * tipo de torneo y tienda.
+ */
 export interface TrendStats {
-  months: string[]
-  series: { archetype: Archetype; points: TrendPoint[] }[]
+  /** Ediciones con torneos, de la más antigua a la más nueva. */
+  editions: Edition[]
+  /** Ordenadas por apariciones totales, de más a menos. */
+  series: { archetype: Archetype; points: EditionPoint[] }[]
 }
 
 /** Mono y Dual suman a cada uno de sus colores; 3 o más colores van a "Multicolor". */
@@ -165,7 +201,8 @@ export interface ArchetypeStats {
   /** Mejor posición alcanzada, o null si nunca llegó al top en el rango. */
   best_finish: number | null
   finishes: { bucket: FinishBucket; count: number }[]
-  monthly: TrendPoint[]
+  /** Presencia en cada edición (ignora el filtro de edición, como /stats/trend/). */
+  by_edition: EditionPoint[]
   recent: ArchetypeResult[]
 }
 
@@ -173,6 +210,8 @@ export interface ArchetypeStats {
 export interface TournamentCreate {
   store: number
   date: string
+  /** id de la edición. */
+  edition: number
   format: TournamentFormat
   participants: number
   placements: {
@@ -202,6 +241,8 @@ export interface Api {
   createTournament(body: TournamentCreate): Promise<TournamentCreated>
   listStores(): Promise<Store[]>
   listArchetypes(): Promise<Archetype[]>
+  /** Todas las ediciones, incluida la próxima si ya está anunciada. */
+  listEditions(): Promise<Edition[]>
   getMetaStats(filters: StatsFilters): Promise<MetaStats>
   getTrendStats(filters: StatsFilters): Promise<TrendStats>
   getColorStats(filters: StatsFilters): Promise<ColorStats>

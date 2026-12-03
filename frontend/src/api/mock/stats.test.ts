@@ -4,7 +4,7 @@
  * en la Fase 5 (/api/stats/...).
  */
 import { describe, expect, it } from 'vitest'
-import type { Archetype, Placement } from '../types'
+import type { Archetype, ColorName, Edition, Placement } from '../types'
 import type { MockTournament } from './generate'
 import {
   applyStatsFilters,
@@ -14,9 +14,16 @@ import {
   computeTrendStats,
 } from './stats'
 
-const RED: Archetype = { id: 1, name: 'Rojo Mono', slug: 'rojo-mono', colors: ['Red'] }
-const DUAL: Archetype = { id: 2, name: 'Azul Verde', slug: 'azul-verde', colors: ['Blue', 'Green'] }
-const MULTI: Archetype = { id: 3, name: 'Tricolor', slug: 'tricolor', colors: ['Red', 'Blue', 'White'] }
+function arch(id: number, name: string, colors: ColorName[]): Archetype {
+  return { id, name, slug: name.toLowerCase().replace(' ', '-'), colors, key_card: '', image_url: null }
+}
+
+const RED = arch(1, 'Rojo Mono', ['Red'])
+const DUAL = arch(2, 'Azul Verde', ['Blue', 'Green'])
+const MULTI = arch(3, 'Tricolor', ['Red', 'Blue', 'White'])
+
+const ED_A: Edition = { id: 1, code: 'BT-A', name: 'Edición A', slug: 'bt-a', release_date: '2026-09-01' }
+const ED_B: Edition = { id: 2, code: 'BT-B', name: 'Edición B', slug: 'bt-b', release_date: '2026-11-01' }
 
 function place(position: number, archetype: Archetype | null): Placement {
   return {
@@ -28,33 +35,44 @@ function place(position: number, archetype: Archetype | null): Placement {
   }
 }
 
-function tournament(id: number, date: string, placements: Placement[], overrides: Partial<MockTournament> = {}): MockTournament {
+function tournament(
+  id: number,
+  date: string,
+  edition: Edition,
+  placements: Placement[],
+  overrides: Partial<MockTournament> = {},
+): MockTournament {
   return {
     id,
     date,
+    edition,
     store: { id: 1, name: 'Tienda', city: 'Santiago' },
     format: 'store',
     participants: 16,
     top_size: placements.length,
-    winner: { archetype: placements[0].archetype, rogue_name: placements[0].rogue_name },
+    top4: placements.slice(0, 4),
     placements,
     status: 'approved',
     ...overrides,
   }
 }
 
-// 2 torneos aprobados de top 4 = 8 puestos en total.
+// 2 torneos aprobados de top 4 = 8 puestos en total, uno en cada edición.
 //  Rojo Mono:  1°, 3° (torneo 1) y 2° (torneo 2) → 3 puestos, 1 victoria
 //  Azul Verde: 2° (torneo 1) y 1° (torneo 2)    → 2 puestos, 1 victoria
 //  Tricolor:   4° (torneo 1) y 3° (torneo 2)    → 2 puestos, 0 victorias
 //  Rogue:      4° (torneo 2)                    → 1 puesto
 const DATA: MockTournament[] = [
-  tournament(1, '2026-10-05', [place(1, RED), place(2, DUAL), place(3, RED), place(4, MULTI)]),
-  tournament(2, '2026-11-12', [place(1, DUAL), place(2, RED), place(3, MULTI), place(4, null)]),
+  tournament(1, '2026-10-05', ED_A, [place(1, RED), place(2, DUAL), place(3, RED), place(4, MULTI)]),
+  tournament(2, '2026-11-12', ED_B, [place(1, DUAL), place(2, RED), place(3, MULTI), place(4, null)]),
   // Pendiente: no debe contar para nada.
-  tournament(3, '2026-11-20', [place(1, MULTI), place(2, MULTI), place(3, MULTI), place(4, MULTI)], {
-    status: 'pending',
-  }),
+  tournament(
+    3,
+    '2026-11-20',
+    ED_B,
+    [place(1, MULTI), place(2, MULTI), place(3, MULTI), place(4, MULTI)],
+    { status: 'pending' },
+  ),
 ]
 
 const approved = applyStatsFilters(DATA, {})
@@ -62,6 +80,10 @@ const approved = applyStatsFilters(DATA, {})
 describe('applyStatsFilters', () => {
   it('deja fuera los torneos que no están aprobados', () => {
     expect(approved.map((t) => t.id)).toEqual([1, 2])
+  })
+
+  it('filtra por edición', () => {
+    expect(applyStatsFilters(DATA, { edition: 'bt-b' }).map((t) => t.id)).toEqual([2])
   })
 
   it('filtra por rango de fechas (ambos extremos incluidos)', () => {
@@ -122,18 +144,29 @@ describe('computeColorStats', () => {
 })
 
 describe('computeTrendStats', () => {
-  it('devuelve un punto por mes, con 0 en los meses sin apariciones', () => {
-    const trend = computeTrendStats(approved, { from: '2026-09-01', to: '2026-11-30' })
-    expect(trend.months).toEqual(['2026-09', '2026-10', '2026-11'])
+  const trend = computeTrendStats(approved, [ED_B, ED_A])
+
+  it('ordena las ediciones de la más antigua a la más nueva', () => {
+    expect(trend.editions.map((e) => e.code)).toEqual(['BT-A', 'BT-B'])
+  })
+
+  it('calcula la presencia de cada arquetipo dentro de cada edición', () => {
     const red = trend.series.find((s) => s.archetype.id === RED.id)!
-    expect(red.points.map((p) => p.appearances)).toEqual([0, 2, 1])
-    expect(red.points.map((p) => p.presence)).toEqual([0, 2 / 4, 1 / 4])
+    expect(red.points.map((p) => p.appearances)).toEqual([2, 1])
+    expect(red.points.map((p) => p.presence)).toEqual([2 / 4, 1 / 4])
+  })
+
+  it('una edición sin torneos aparece con presencia 0', () => {
+    const empty: Edition = { ...ED_B, id: 3, code: 'BT-C', slug: 'bt-c', release_date: '2026-12-01' }
+    const withEmpty = computeTrendStats(approved, [ED_A, ED_B, empty])
+    const red = withEmpty.series.find((s) => s.archetype.id === RED.id)!
+    expect(red.points[2]).toEqual({ edition: 'bt-c', appearances: 0, presence: 0 })
   })
 })
 
 describe('computeArchetypeStats', () => {
   it('agrupa los resultados por posición y guarda el mejor', () => {
-    const stats = computeArchetypeStats(approved, MULTI)
+    const stats = computeArchetypeStats(approved, MULTI, [])
     expect(stats.best_finish).toBe(3)
     expect(stats.finishes).toEqual([
       { bucket: '1°', count: 0 },
@@ -145,8 +178,8 @@ describe('computeArchetypeStats', () => {
   })
 
   it('un arquetipo sin apariciones devuelve ceros, no un error', () => {
-    const none: Archetype = { id: 99, name: 'Nadie', slug: 'nadie', colors: ['Black'] }
-    const stats = computeArchetypeStats(approved, none)
+    const none = arch(99, 'Nadie', ['Black'])
+    const stats = computeArchetypeStats(approved, none, [])
     expect(stats.appearances).toBe(0)
     expect(stats.best_finish).toBeNull()
     expect(stats.recent).toEqual([])

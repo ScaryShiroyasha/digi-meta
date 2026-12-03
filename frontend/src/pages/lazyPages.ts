@@ -6,3 +6,4 @@ import { lazy } from 'react'
 
 export const MetaPage = lazy(() => import('./MetaPage'))
 export const ArchetypePage = lazy(() => import('./ArchetypePage'))
+export const ComparePage = lazy(() => import('./ComparePage'))

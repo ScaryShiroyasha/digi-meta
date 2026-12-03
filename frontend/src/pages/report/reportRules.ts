@@ -9,7 +9,8 @@
  * Cada una devuelve `true` si el valor es válido o el mensaje de error,
  * que es justo lo que espera `validate` de react-hook-form.
  */
-import type { TournamentCreate, TournamentFormat } from '@/api/types'
+import type { Edition, TournamentCreate, TournamentFormat } from '@/api/types'
+import { formatDay } from '@/lib/dates'
 
 export const TOP_SIZES = [4, 8, 16] as const
 export type TopSize = (typeof TOP_SIZES)[number]
@@ -30,6 +31,8 @@ export interface PlacementValues {
 export interface ReportFormValues {
   store: string
   date: string
+  /** id de la edición como string (así lo entrega un <select>). */
+  edition: string
   format: TournamentFormat | ''
   participants: string
   top_size: TopSize
@@ -44,6 +47,7 @@ export function defaultValues(): ReportFormValues {
   return {
     store: '',
     date: '',
+    edition: '',
     format: '',
     participants: '',
     top_size: 4,
@@ -54,6 +58,17 @@ export function defaultValues(): ReportFormValues {
 export function validateDate(date: string, today: string): true | string {
   if (!date) return 'Indica la fecha del torneo.'
   if (date > today) return 'La fecha no puede ser futura.'
+  return true
+}
+
+/** La edición tiene que existir y haber salido a más tardar el día del torneo. */
+export function validateEdition(editionId: string, date: string, editions: Edition[]): true | string {
+  if (!editionId) return 'Elige la edición (el formato) que se jugó.'
+  const edition = editions.find((e) => String(e.id) === editionId)
+  if (!edition) return 'Esa edición no existe.'
+  if (date && edition.release_date > date) {
+    return `${edition.code} salió el ${formatDay(edition.release_date)}: no puede ser el formato de un torneo del ${formatDay(date)}.`
+  }
   return true
 }
 
@@ -93,6 +108,7 @@ export function toPayload(values: ReportFormValues): TournamentCreate {
   return {
     store: Number(values.store),
     date: values.date,
+    edition: Number(values.edition),
     format: values.format as TournamentFormat,
     participants: Number(values.participants),
     placements: values.placements.map((p) => ({

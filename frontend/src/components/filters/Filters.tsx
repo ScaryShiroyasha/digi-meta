@@ -9,11 +9,11 @@ import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { queries } from '@/api/queries'
+import type { Edition } from '@/api/types'
 import { Button } from '@/components/ui/Button'
-import { Input, Select } from '@/components/ui/Field'
-import { Segmented } from '@/components/ui/Segmented'
-import { PERIODS, countActive, readPeriod, withParam } from '@/lib/filters'
-import type { PeriodKey } from '@/lib/filters'
+import { Select } from '@/components/ui/Field'
+import { ALL_EDITIONS } from '@/lib/editions'
+import { countActive, withParam } from '@/lib/filters'
 import { FORMATS, FORMAT_LABELS } from '@/lib/labels'
 
 /** Hook pequeño: lee un parámetro y devuelve una función para cambiarlo. */
@@ -44,26 +44,45 @@ function LabeledControl({
   )
 }
 
-export function PeriodFilter() {
-  const [params, setParams] = useSearchParams()
+/**
+ * Selector de edición. `released` va de la más antigua a la más nueva;
+ * en la lista se muestran al revés (la vigente primero).
+ */
+export function EditionFilter({
+  released,
+  selected,
+  label = 'Edición',
+}: {
+  released: Edition[]
+  selected: Edition | null
+  label?: string
+}) {
+  const id = useId()
+  const [, setValue] = useParam('edicion')
   return (
-    <Segmented<PeriodKey>
-      name="periodo"
-      label="Período"
-      value={readPeriod(params)}
-      options={PERIODS.map((p) => ({ value: p.key, label: p.label }))}
-      onChange={(value) =>
-        setParams((current) => withParam(current, 'periodo', value), { replace: true })
-      }
-    />
+    <LabeledControl label={label} id={id}>
+      <Select
+        id={id}
+        value={selected?.slug ?? ALL_EDITIONS}
+        onChange={(e) => setValue(e.target.value)}
+      >
+        {[...released].reverse().map((edition) => (
+          <option key={edition.slug} value={edition.slug}>
+            {edition.code} {edition.name}
+          </option>
+        ))}
+        <option value={ALL_EDITIONS}>Todas las ediciones</option>
+      </Select>
+    </LabeledControl>
   )
 }
 
+/** Tipo de torneo (Store Tournament, Evo-Cup...). En la API se llama `format`. */
 export function FormatFilter() {
   const id = useId()
-  const [value, setValue] = useParam('formato')
+  const [value, setValue] = useParam('tipo')
   return (
-    <LabeledControl label="Formato" id={id}>
+    <LabeledControl label="Tipo de torneo" id={id}>
       <Select id={id} value={value} onChange={(e) => setValue(e.target.value || undefined)}>
         <option value="">Todos</option>
         {FORMATS.map((f) => (
@@ -118,21 +137,6 @@ export function ArchetypeFilter() {
           </option>
         ))}
       </Select>
-    </LabeledControl>
-  )
-}
-
-export function DateFilter({ param, label }: { param: 'desde' | 'hasta'; label: string }) {
-  const id = useId()
-  const [value, setValue] = useParam(param)
-  return (
-    <LabeledControl label={label} id={id}>
-      <Input
-        id={id}
-        type="date"
-        value={value}
-        onChange={(e) => setValue(e.target.value || undefined)}
-      />
     </LabeledControl>
   )
 }

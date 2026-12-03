@@ -5,6 +5,7 @@
 import { Link } from 'react-router'
 import type { DeckRef } from '@/api/types'
 import { ColorSpine } from './ColorSpine'
+import { DeckArt } from './DeckArt'
 
 interface DeckNameProps {
   deck: DeckRef
@@ -13,27 +14,37 @@ interface DeckNameProps {
   link?: boolean
   /** Query string a conservar en el link (p. ej. los filtros del dashboard). */
   search?: string
+  /**
+   * Muestra la carta clave en vez de la franja de color. Usarlo donde el
+   * mazo es el protagonista (rankings, tops); en tablas densas basta la franja.
+   */
+  art?: boolean
   className?: string
 }
 
 const SIZES = {
-  sm: { spine: 'h-4 w-1.5', text: 'text-sm', gap: 'gap-2' },
-  md: { spine: 'h-5 w-2', text: 'text-base', gap: 'gap-2.5' },
-  lg: { spine: 'h-7 w-2.5', text: 'text-lg font-cond font-semibold', gap: 'gap-3' },
-}
+  sm: { spine: 'h-4 w-1.5', art: 'xs', text: 'text-sm', gap: 'gap-2' },
+  md: { spine: 'h-5 w-2', art: 'sm', text: 'text-base', gap: 'gap-2.5' },
+  lg: { spine: 'h-7 w-2.5', art: 'md', text: 'text-lg font-cond font-semibold', gap: 'gap-3' },
+} as const
 
 export function DeckName({
   deck,
   size = 'md',
   link = true,
   search = '',
+  art = false,
   className = '',
 }: DeckNameProps) {
   const s = SIZES[size]
   const name = deck.archetype?.name ?? deck.rogue_name
   const content = (
     <>
-      <ColorSpine colors={deck.archetype?.colors ?? null} className={s.spine} />
+      {art ? (
+        <DeckArt deck={deck} size={s.art} />
+      ) : (
+        <ColorSpine colors={deck.archetype?.colors ?? null} className={s.spine} />
+      )}
       <span className="truncate">{name}</span>
       {!deck.archetype && (
         <span className="shrink-0 rounded-sm border border-linea-2 px-1.5 text-xs text-tinta-2">

@@ -6,13 +6,28 @@ import {
   validateDate,
   validateDeck,
   validateDecklistUrl,
+  validateEdition,
   validateParticipants,
 } from './reportRules'
+import type { Edition } from '@/api/types'
+
+const BT26: Edition = { id: 3, code: 'BT-26', name: 'Timeless Bonds', slug: 'bt-26', release_date: '2026-09-04' }
 
 describe('validateDate', () => {
   it('rechaza fechas futuras y acepta hoy', () => {
     expect(validateDate('2026-12-04', '2026-12-03')).toBe('La fecha no puede ser futura.')
     expect(validateDate('2026-12-03', '2026-12-03')).toBe(true)
+  })
+})
+
+describe('validateEdition', () => {
+  it('es obligatoria', () => {
+    expect(validateEdition('', '2026-10-01', [BT26])).toMatch(/Elige la edición/)
+  })
+
+  it('no puede ser una edición que salió después del torneo', () => {
+    expect(validateEdition('3', '2026-08-30', [BT26])).toMatch(/BT-26 salió el 4 sept? 2026/)
+    expect(validateEdition('3', '2026-09-04', [BT26])).toBe(true)
   })
 })
 
@@ -61,6 +76,7 @@ describe('toPayload', () => {
       ...defaultValues(),
       store: '2',
       date: '2026-11-28',
+      edition: '3',
       format: 'evo_cup' as const,
       participants: '24',
       placements: [
@@ -71,7 +87,7 @@ describe('toPayload', () => {
       ],
     }
     const payload = toPayload(values)
-    expect(payload).toMatchObject({ store: 2, participants: 24, format: 'evo_cup' })
+    expect(payload).toMatchObject({ store: 2, edition: 3, participants: 24, format: 'evo_cup' })
     expect(payload.placements[0]).toMatchObject({ archetype: null, rogue_name: 'Gammamon' })
     expect(payload.placements[1]).toMatchObject({ archetype: 3, rogue_name: '' })
   })

@@ -21,6 +21,7 @@ import { Field, FieldError, Input, Select } from '@/components/ui/Field'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
 import { todayISO } from '@/lib/dates'
+import { editionInForce, releasedEditions } from '@/lib/editions'
 import { FORMATS, FORMAT_LABELS } from '@/lib/labels'
 import {
   MIN_PARTICIPANTS,
@@ -31,6 +32,7 @@ import {
   validateDate,
   validateDeck,
   validateDecklistUrl,
+  validateEdition,
   validateParticipants,
 } from './reportRules'
 import type { ReportFormValues, TopSize } from './reportRules'
@@ -39,6 +41,9 @@ export function ReportPage() {
   const today = todayISO()
   const stores = useQuery(queries.stores())
   const archetypes = useQuery(queries.archetypes())
+  const editionsQuery = useQuery(queries.editions())
+  const editions = editionsQuery.data ?? []
+  const released = releasedEditions(editions, today)
 
   const {
     register,
@@ -48,6 +53,7 @@ export function ReportPage() {
     getValues,
     trigger,
     reset,
+    getFieldState,
     formState: { errors, isSubmitted },
   } = useForm<ReportFormValues>({ defaultValues: defaultValues(), mode: 'onTouched' })
 
@@ -63,6 +69,18 @@ export function ReportPage() {
     // La confirmación reemplaza al formulario: llévala a la vista.
     onSuccess: () => window.scrollTo({ top: 0 }),
   })
+
+  /**
+   * Al cambiar la fecha, propone la edición vigente ese día. Si la persona
+   * ya eligió una edición a mano (campo "dirty"), no se la pisamos.
+   */
+  function suggestEdition(date: string) {
+    const inForce = editionInForce(editions, date)
+    if (inForce && !getFieldState('edition').isDirty) {
+      setValue('edition', String(inForce.id))
+    }
+    if (getValues('edition')) void trigger('edition')
+  }
 
   function changeTopSize(size: TopSize) {
     setValue('top_size', size)
@@ -130,18 +148,45 @@ export function ReportPage() {
                 max={today}
                 aria-invalid={!!errors.date}
                 aria-describedby={errors.date ? 'date-error' : undefined}
-                {...register('date', { validate: (v) => validateDate(v, today) })}
+                {...register('date', {
+                  validate: (v) => validateDate(v, today),
+                  onChange: (e) => suggestEdition(e.target.value),
+                })}
               />
             </Field>
 
-            <Field label="Formato" htmlFor="format" error={errors.format?.message}>
+            <Field
+              label="Edición"
+              htmlFor="edition"
+              hint="El formato que se jugó. Se propone según la fecha."
+              error={errors.edition?.message}
+            >
+              <Select
+                id="edition"
+                aria-invalid={!!errors.edition}
+                aria-describedby={errors.edition ? 'edition-error' : 'edition-hint'}
+                disabled={editionsQuery.isPending}
+                {...register('edition', {
+                  validate: (v, form) => validateEdition(v, form.date, editions),
+                })}
+              >
+                <option value="">Elige una edición</option>
+                {[...released].reverse().map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.code} {e.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field label="Tipo de torneo" htmlFor="format" error={errors.format?.message}>
               <Select
                 id="format"
                 aria-invalid={!!errors.format}
                 aria-describedby={errors.format ? 'format-error' : undefined}
-                {...register('format', { required: 'Elige el formato del torneo.' })}
+                {...register('format', { required: 'Elige el tipo de torneo.' })}
               >
-                <option value="">Elige un formato</option>
+                <option value="">Elige un tipo</option>
                 {FORMATS.map((f) => (
                   <option key={f} value={f}>
                     {FORMAT_LABELS[f]}
@@ -168,19 +213,19 @@ export function ReportPage() {
                 })}
               />
             </Field>
-          </div>
 
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-tinta-2" aria-hidden>
-              Tamaño del top
-            </span>
-            <Segmented<string>
-              name="top_size"
-              label="Tamaño del top"
-              value={String(topSize)}
-              options={TOP_SIZES.map((size) => ({ value: String(size), label: `Top ${size}` }))}
-              onChange={(value) => changeTopSize(Number(value) as TopSize)}
-            />
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium text-tinta-2" aria-hidden>
+                Tamaño del top
+              </span>
+              <Segmented<string>
+                name="top_size"
+                label="Tamaño del top"
+                value={String(topSize)}
+                options={TOP_SIZES.map((size) => ({ value: String(size), label: `Top ${size}` }))}
+                onChange={(value) => changeTopSize(Number(value) as TopSize)}
+              />
+            </div>
           </div>
         </section>
 

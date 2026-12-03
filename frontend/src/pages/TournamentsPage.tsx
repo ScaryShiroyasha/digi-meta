@@ -1,6 +1,6 @@
 /**
  * Listado de torneos con filtros en la URL y paginación.
- * Ej.: /torneos?formato=evo_cup&tienda=2&pagina=3
+ * Ej.: /torneos?edicion=bt-26&tipo=evo_cup&tienda=2&pagina=3
  */
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
@@ -9,10 +9,11 @@ import { PAGE_SIZE } from '@/api/constants'
 import {
   ArchetypeFilter,
   ClearFilters,
-  DateFilter,
+  EditionFilter,
   FormatFilter,
   StoreFilter,
 } from '@/components/filters/Filters'
+import { useEditionScope } from '@/components/filters/useEditionScope'
 import {
   TournamentTable,
   TournamentTableSkeleton,
@@ -23,31 +24,36 @@ import { EmptyState, ErrorState } from '@/components/ui/States'
 import { readTournamentFilters, withParam } from '@/lib/filters'
 import { plural } from '@/lib/labels'
 
-const FILTER_KEYS = ['formato', 'tienda', 'arquetipo', 'desde', 'hasta']
+const FILTER_KEYS = ['edicion', 'tipo', 'tienda', 'arquetipo']
 
 export function TournamentsPage() {
   const [params, setParams] = useSearchParams()
   const filters = readTournamentFilters(params)
   const page = filters.page ?? 1
   const list = useQuery(queries.tournaments(filters))
+  // En el listado, sin ?edicion= se muestran todas las ediciones.
+  const scope = useEditionScope('all')
 
   return (
     <>
       <PageHeader
         title="Torneos"
-        description="Cada torneo aprobado con su top. Filtra por formato, tienda, fecha o por un mazo que haya llegado al top."
+        description="Cada torneo aprobado con su top. Filtra por edición, tipo de torneo, tienda o por un mazo que haya llegado al top."
       />
 
       <div
         role="search"
         aria-label="Filtrar torneos"
-        className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto]"
+        className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
       >
+        {scope.ready ? (
+          <EditionFilter released={scope.released} selected={scope.selected} />
+        ) : (
+          <div />
+        )}
         <FormatFilter />
         <StoreFilter />
         <ArchetypeFilter />
-        <DateFilter param="desde" label="Desde" />
-        <DateFilter param="hasta" label="Hasta" />
         <ClearFilters keys={FILTER_KEYS} />
       </div>
 
@@ -63,7 +69,7 @@ export function TournamentsPage() {
         <TournamentTableSkeleton rows={8} />
       ) : list.data.count === 0 ? (
         <EmptyState title="Ningún torneo coincide con estos filtros.">
-          Prueba con un rango de fechas más amplio o quita algún filtro.
+          Prueba con otra edición o quita algún filtro.
         </EmptyState>
       ) : (
         <>

@@ -47,6 +47,17 @@ export function formatPercent(value: number): string {
   return percent.format(value)
 }
 
+const points = new Intl.NumberFormat('es-CL', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 1,
+  signDisplay: 'exceptZero',
+})
+
+/** Diferencia de proporciones en puntos porcentuales: 0.052 → "+5,2 pp". */
+export function formatPoints(delta: number): string {
+  return `${points.format(delta * 100)} pp`
+}
+
 /** 1234 → "1.234" */
 export function formatInt(value: number): string {
   return integer.format(value)

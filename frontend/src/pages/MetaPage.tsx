@@ -1,10 +1,11 @@
 /**
- * Dashboard del meta (PLAN.md §7). Tres preguntas, en este orden:
+ * Dashboard del meta (PLAN.md §7), por edición. Tres preguntas, en orden:
  *  1. ¿Qué mazos llegan al top y cuáles lo convierten en victoria?
- *  2. ¿Cómo se movió eso mes a mes?
+ *  2. ¿Cómo les fue en las ediciones anteriores?
  *  3. ¿Qué colores dominan?
  *
- * Una sola fila de filtros arriba afecta a todo lo de abajo.
+ * Una sola fila de filtros arriba afecta a todo lo de abajo. Por defecto
+ * se muestra la edición vigente (el formato que se está jugando hoy).
  */
 import { useQuery } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
@@ -12,54 +13,99 @@ import { ChevronDown, Info } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { queries } from '@/api/queries'
-import type { MetaStats, TrendStats } from '@/api/types'
+import type { Edition, MetaStats, TrendStats } from '@/api/types'
 import { ColorBars } from '@/components/charts/ColorBars'
 import { PresenceBar } from '@/components/charts/PresenceBar'
 import { TrendChart } from '@/components/charts/TrendChart'
 import { DeckName } from '@/components/deck/DeckName'
-import { ClearFilters, FormatFilter, PeriodFilter, StoreFilter } from '@/components/filters/Filters'
-import { Button } from '@/components/ui/Button'
+import {
+  ClearFilters,
+  EditionFilter,
+  FormatFilter,
+  StoreFilter,
+} from '@/components/filters/Filters'
+import { useEditionScope } from '@/components/filters/useEditionScope'
+import { ButtonLink } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States'
-import { formatMonthShort, formatMonthYear, todayISO } from '@/lib/dates'
-import { completeMonthList, completeMonths, niceMax } from '@/lib/chart'
-import { readStatsFilters } from '@/lib/filters'
+import { editionChartPoints, niceMax } from '@/lib/chart'
+import { addDays, formatDay } from '@/lib/dates'
+import { previousEdition } from '@/lib/editions'
+import { readStatsFilters, withParam } from '@/lib/filters'
 import { formatInt, formatPercent, plural } from '@/lib/labels'
 
 const VISIBLE_ROWS = 10
+const TREND_SERIES = 6
 
 export default function MetaPage() {
+  const scope = useEditionScope('current')
+  if (!scope.ready) {
+    return scope.error ? <ErrorState error={scope.error} /> : <DashboardSkeleton />
+  }
+  return (
+    <MetaDashboard
+      released={scope.released}
+      current={scope.current}
+      selected={scope.selected}
+      upcoming={scope.upcoming}
+    />
+  )
+}
+
+interface DashboardProps {
+  released: Edition[]
+  current: Edition | null
+  selected: Edition | null
+  upcoming: Edition | null
+}
+
+function MetaDashboard({ released, current, selected, upcoming }: DashboardProps) {
   const [params] = useSearchParams()
-  const filters = readStatsFilters(params, todayISO())
+  const filters = readStatsFilters(params, selected?.slug)
   const meta = useQuery(queries.metaStats(filters))
   const trend = useQuery(queries.trendStats(filters))
   const colors = useQuery(queries.colorStats(filters))
+  const previous = selected ? previousEdition(released, selected) : null
+
+  // El link a la comparación conserva tipo de torneo y tienda.
+  const compareParams = withParam(withParam(params, 'edicion', undefined), 'desde', previous?.slug)
+  compareParams.set('hasta', selected?.slug ?? '')
 
   return (
     <>
       <PageHeader
-        title="Meta"
-        description="Qué mazos llegan al top de los torneos reportados y cuáles convierten ese top en victorias."
-      />
+        title={selected ? `Meta de ${selected.code}` : 'Meta de todas las ediciones'}
+        description={<EditionPeriod edition={selected} released={released} current={current} />}
+        actions={
+          previous && (
+            <ButtonLink to={`/meta/comparar?${compareParams.toString()}`} variant="secondary">
+              Comparar con {previous.code}
+            </ButtonLink>
+          )
+        }
+      >
+        {upcoming && selected?.id === current?.id && (
+          <p className="mt-1 text-sm text-tinta-3">
+            {upcoming.code} {upcoming.name} entra en vigencia el {formatDay(upcoming.release_date)}.
+          </p>
+        )}
+      </PageHeader>
 
       <div
         role="search"
         aria-label="Filtrar estadísticas"
         className="mb-10 flex flex-wrap items-end gap-x-4 gap-y-3 border-b border-linea pb-6"
       >
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-tinta-3" aria-hidden>
-            Período
-          </span>
-          <PeriodFilter />
+        <div className="w-60 max-w-full">
+          <EditionFilter released={released} selected={selected} />
         </div>
-        <div className="w-44">
+        <div className="w-48 max-w-full">
           <FormatFilter />
         </div>
         <div className="w-60 max-w-full">
           <StoreFilter />
         </div>
-        <ClearFilters keys={['formato', 'tienda']} />
+        <ClearFilters keys={['tipo', 'tienda']} />
         {meta.data && (
           <p className="w-full text-sm text-tinta-2 lg:ml-auto lg:w-auto lg:pb-2.5" aria-live="polite">
             {plural(meta.data.tournaments, 'torneo')}, {plural(meta.data.total_slots, 'puesto')} de top
@@ -73,22 +119,27 @@ export default function MetaPage() {
         <DashboardSkeleton />
       ) : meta.data.tournaments === 0 ? (
         <EmptyState title="No hay torneos aprobados con estos filtros.">
-          Prueba con un período más largo o quita el filtro de formato o tienda.
+          Prueba con otra edición o quita el filtro de tipo de torneo o tienda.
         </EmptyState>
       ) : (
         <div
           className={`flex flex-col gap-14 transition-opacity ${meta.isPlaceholderData ? 'opacity-60' : ''}`}
         >
           <PresenceSection data={meta.data} />
-          <TrendSection query={trend} />
+          <TrendSection
+            query={trend}
+            meta={meta.data}
+            current={current}
+            editionLabel={selected?.code}
+          />
           <section aria-labelledby="colores" className="grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:gap-14">
             <div>
               <h2 id="colores" className="text-xl">
                 Presencia por color
               </h2>
               <p className="mt-2 max-w-prose text-sm text-tinta-2">
-                Un mazo de dos colores cuenta para ambos, así que la suma pasa de 100%. Los
-                mazos de 3 o más colores van juntos en Multicolor.
+                Un mazo de dos colores cuenta para ambos, así que la suma pasa de 100%. Los mazos
+                de 3 o más colores van juntos en Multicolor.
                 {colors.data && colors.data.rogue_slots > 0 && (
                   <>
                     {' '}
@@ -112,6 +163,33 @@ export default function MetaPage() {
   )
 }
 
+/** "Timeless Bonds, vigente desde el 4 sep 2026" o "del 22 may al 3 sep 2026". */
+function EditionPeriod({
+  edition,
+  released,
+  current,
+}: {
+  edition: Edition | null
+  released: Edition[]
+  current: Edition | null
+}) {
+  if (!edition) return <>Todos los torneos reportados, de todas las ediciones.</>
+  if (edition.id === current?.id) {
+    return (
+      <>
+        {edition.code} {edition.name}, el formato vigente desde el {formatDay(edition.release_date)}.
+      </>
+    )
+  }
+  const next = released.find((e) => e.release_date > edition.release_date)
+  return (
+    <>
+      {edition.code} {edition.name}, del {formatDay(edition.release_date)}
+      {next && <> al {formatDay(addDays(next.release_date, -1))}</>}.
+    </>
+  )
+}
+
 function PresenceSection({ data }: { data: MetaStats }) {
   const [expanded, setExpanded] = useState(false)
   const { search } = useLocation()
@@ -120,7 +198,7 @@ function PresenceSection({ data }: { data: MetaStats }) {
   const hidden = data.rows.length - VISIBLE_ROWS
 
   const th = 'px-3 py-2.5 text-xs font-medium text-tinta-3 first:pl-4 last:pr-4'
-  const td = 'px-3 py-3 first:pl-4 last:pr-4'
+  const td = 'px-3 py-2.5 first:pl-4 last:pr-4'
 
   return (
     <section aria-labelledby="presencia">
@@ -165,7 +243,12 @@ function PresenceSection({ data }: { data: MetaStats }) {
               <tr key={row.archetype.id}>
                 <td className={`${td} text-tinta-3`}>{index + 1}</td>
                 <td className={td}>
-                  <DeckName deck={{ archetype: row.archetype, rogue_name: '' }} size="sm" search={search} />
+                  <DeckName
+                    deck={{ archetype: row.archetype, rogue_name: '' }}
+                    size="sm"
+                    art
+                    search={search}
+                  />
                 </td>
                 <td className={td}>
                   <div className="flex items-center gap-3">
@@ -186,7 +269,7 @@ function PresenceSection({ data }: { data: MetaStats }) {
               <tr className="text-tinta-2">
                 <td className={td} />
                 <td className={td}>
-                  <DeckName deck={{ archetype: null, rogue_name: 'Decks rogue' }} size="sm" />
+                  <DeckName deck={{ archetype: null, rogue_name: 'Decks rogue' }} size="sm" art />
                 </td>
                 <td className={td}>
                   <div className="flex items-center gap-3">
@@ -208,21 +291,18 @@ function PresenceSection({ data }: { data: MetaStats }) {
       </div>
 
       {hidden > 0 && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mt-2"
+        <button
+          type="button"
+          className="mt-2 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-tinta-2 hover:bg-panel-2 hover:text-tinta"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          icon={
-            <ChevronDown
-              aria-hidden
-              className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
-            />
-          }
         >
+          <ChevronDown
+            aria-hidden
+            className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
+          />
           {expanded ? 'Mostrar menos' : `Mostrar ${plural(hidden, 'arquetipo')} más y los rogue`}
-        </Button>
+        </button>
       )}
 
       <aside className="mt-6 flex max-w-3xl gap-3 rounded-lg border border-linea px-4 py-3 text-sm text-tinta-2">
@@ -238,16 +318,23 @@ function PresenceSection({ data }: { data: MetaStats }) {
   )
 }
 
-function TrendSection({ query }: { query: UseQueryResult<TrendStats> }) {
+interface TrendSectionProps {
+  query: UseQueryResult<TrendStats>
+  meta: MetaStats
+  current: Edition | null
+  editionLabel?: string
+}
+
+function TrendSection({ query, meta, current, editionLabel }: TrendSectionProps) {
   return (
-    <section aria-labelledby="tendencia">
-      <h2 id="tendencia" className="text-xl">
-        Tendencia mensual
+    <section aria-labelledby="evolucion">
+      <h2 id="evolucion" className="text-xl">
+        Evolución por edición
       </h2>
       <p className="mt-2 max-w-prose text-sm text-tinta-2">
-        Presencia en top mes a mes de los 6 arquetipos más presentes del período. Todos los
-        gráficos usan la misma escala, así que se pueden comparar entre sí. El mes en curso se
-        agrega cuando termina.
+        Presencia en top en cada edición de los {TREND_SERIES} mazos más presentes
+        {editionLabel ? ` en ${editionLabel}` : ''}. Todos los gráficos usan la misma escala. El
+        punto hueco es la edición en curso: sus números todavía cambian.
       </p>
 
       {query.isError ? (
@@ -256,53 +343,53 @@ function TrendSection({ query }: { query: UseQueryResult<TrendStats> }) {
         </div>
       ) : !query.data ? (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }, (_, i) => (
+          {Array.from({ length: TREND_SERIES }, (_, i) => (
             <Skeleton key={i} className="h-44" />
           ))}
         </div>
-      ) : completeMonthList(query.data.months, todayISO()).length < 2 ? (
+      ) : query.data.editions.length < 2 ? (
         <p className="mt-5 text-sm text-tinta-3">
-          El período elegido abarca un solo mes: elige uno más largo para ver la tendencia.
+          Hay datos de una sola edición: la evolución aparece cuando haya al menos dos.
         </p>
       ) : (
-        <TrendMultiples data={query.data} />
+        <TrendMultiples data={query.data} meta={meta} current={current} />
       )}
     </section>
   )
 }
 
-function TrendMultiples({ data: raw }: { data: TrendStats }) {
+function TrendMultiples({
+  data,
+  meta,
+  current,
+}: {
+  data: TrendStats
+  meta: MetaStats
+  current: Edition | null
+}) {
   const { search } = useLocation()
-  const today = todayISO()
-  const data = {
-    months: completeMonthList(raw.months, today),
-    series: raw.series.map((s) => ({ ...s, points: completeMonths(s.points, today) })),
-  }
-  const yMax = niceMax(
-    Math.max(...data.series.flatMap((s) => s.points.map((p) => p.presence)), 0),
-  )
+  // Los mismos mazos de la tabla (los más presentes del alcance elegido), en el mismo orden.
+  const series = meta.rows
+    .slice(0, TREND_SERIES)
+    .flatMap((row) => data.series.filter((s) => s.archetype.id === row.archetype.id))
+  const yMax = niceMax(Math.max(...series.flatMap((s) => s.points.map((p) => p.presence)), 0))
 
   return (
     <>
       <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {data.series.map((series) => {
-          const last = series.points[series.points.length - 1]
-          return (
-            <li key={series.archetype.id} className="rounded-lg border border-linea bg-panel p-4 pb-2">
-              <div className="mb-2 flex items-baseline justify-between gap-3">
-                <DeckName
-                  deck={{ archetype: series.archetype, rogue_name: '' }}
-                  size="sm"
-                  search={search}
-                />
-                <span className="shrink-0 text-xs text-tinta-3">
-                  {formatMonthShort(last.month)}: {formatPercent(last.presence)}
-                </span>
-              </div>
-              <TrendChart points={series.points} yMax={yMax} height={130} compact />
-            </li>
-          )
-        })}
+        {series.map((s) => (
+          <li key={s.archetype.id} className="rounded-lg border border-linea bg-panel p-4 pb-2">
+            <div className="mb-2">
+              <DeckName deck={{ archetype: s.archetype, rogue_name: '' }} size="sm" art search={search} />
+            </div>
+            <TrendChart
+              points={editionChartPoints(s.points, data.editions, current)}
+              yMax={yMax}
+              height={130}
+              compact
+            />
+          </li>
+        ))}
       </ul>
 
       <details className="group mt-4">
@@ -312,33 +399,31 @@ function TrendMultiples({ data: raw }: { data: TrendStats }) {
         </summary>
         <div className="mt-3 overflow-x-auto rounded-lg border border-linea bg-panel">
           <table className="w-full text-sm">
-            <caption className="sr-only">Presencia en top por mes</caption>
+            <caption className="sr-only">Presencia en top por edición</caption>
             <thead className="border-b border-linea">
               <tr>
                 <th scope="col" className="px-4 py-2.5 text-left text-xs font-medium text-tinta-3">
                   Arquetipo
                 </th>
-                {data.months.map((m) => (
+                {data.editions.map((e) => (
                   <th
-                    key={m}
+                    key={e.slug}
                     scope="col"
                     className="px-3 py-2.5 text-right text-xs font-medium text-tinta-3"
                   >
-                    <abbr title={formatMonthYear(m)} className="no-underline">
-                      {formatMonthShort(m)}
-                    </abbr>
+                    {e.code}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-linea">
-              {data.series.map((s) => (
+              {series.map((s) => (
                 <tr key={s.archetype.id}>
                   <th scope="row" className="px-4 py-2.5 text-left font-normal whitespace-nowrap">
                     {s.archetype.name}
                   </th>
                   {s.points.map((p) => (
-                    <td key={p.month} className="px-3 py-2.5 text-right text-tinta-2">
+                    <td key={p.edition} className="px-3 py-2.5 text-right text-tinta-2">
                       {formatPercent(p.presence)}
                     </td>
                   ))}
@@ -355,7 +440,7 @@ function TrendMultiples({ data: raw }: { data: TrendStats }) {
 function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-busy aria-label="Cargando estadísticas">
-      <Skeleton className="h-6 w-72" />
+      <Skeleton className="h-10 w-72" />
       <Skeleton className="h-4 w-96 max-w-full" />
       <Skeleton className="mt-3 h-96 w-full" />
     </div>

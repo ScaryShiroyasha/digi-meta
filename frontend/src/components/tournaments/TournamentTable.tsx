@@ -5,6 +5,7 @@
 import { Link } from 'react-router'
 import type { TournamentListItem } from '@/api/types'
 import { DeckName } from '@/components/deck/DeckName'
+import { EditionTag } from '@/components/deck/EditionTag'
 import { Skeleton } from '@/components/ui/States'
 import { formatDay } from '@/lib/dates'
 import { FORMAT_LABELS, formatInt } from '@/lib/labels'
@@ -36,6 +37,9 @@ export function TournamentTable({ tournaments, caption, stale = false }: Tournam
             <th scope="col" className={th}>
               Torneo
             </th>
+            <th scope="col" className={`${th} hidden w-24 lg:table-cell`}>
+              Edición
+            </th>
             <th scope="col" className={`${th} hidden w-24 text-right md:table-cell`}>
               Jugadores
             </th>
@@ -58,15 +62,19 @@ export function TournamentTable({ tournaments, caption, stale = false }: Tournam
                   <span className="sm:hidden">
                     <time dateTime={t.date}>{formatDay(t.date)}</time>,{' '}
                   </span>
+                  <span className="lg:hidden">{t.edition.code}, </span>
                   {FORMAT_LABELS[t.format]}, top {t.top_size}
                   <span className="md:hidden">, {formatInt(t.participants)} jugadores</span>
                 </p>
+              </td>
+              <td className={`${td} hidden lg:table-cell`}>
+                <EditionTag edition={t.edition} />
               </td>
               <td className={`${td} hidden text-right text-tinta-2 md:table-cell`}>
                 {formatInt(t.participants)}
               </td>
               <td className={td}>
-                <DeckName deck={t.winner} size="sm" className="max-w-full" />
+                <DeckName deck={t.top4[0]} size="sm" art className="max-w-full" />
               </td>
             </tr>
           ))}

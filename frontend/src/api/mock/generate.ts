@@ -6,8 +6,18 @@
  * (igual que los tests de la Fase 5 con datos controlados).
  */
 import { addDays, daysBetween } from '@/lib/dates'
+import { editionInForce, sortByRelease } from '@/lib/editions'
 import type { Placement, TournamentDetail, TournamentFormat, TournamentStatus } from '../types'
-import { ARCHETYPES, PLAYER_NAMES, ROGUE_NAMES, STORES, STORE_WEIGHTS } from './seed'
+import {
+  ARCHETYPES,
+  EDITIONS,
+  PLAYER_NAMES,
+  ROGUE_NAMES,
+  STORES,
+  STORE_WEIGHTS,
+  popularityIn,
+  toPublicArchetype,
+} from './seed'
 
 /** Torneo completo como lo tendría la BD (incluye status, que la API pública no muestra). */
 export interface MockTournament extends TournamentDetail {
@@ -68,18 +78,19 @@ function topSizeFor(format: TournamentFormat, participants: number): number {
 export interface GenerateOptions {
   /** Último día con torneos ("AAAA-MM-DD"). */
   endDate: string
-  /** Cuántos días hacia atrás generar. */
-  days?: number
+  /** Primer día con torneos. Por defecto, el lanzamiento de la primera edición. */
+  startDate?: string
   seed?: number
 }
 
 export function generateTournaments({
   endDate,
-  days = 240,
+  startDate = sortByRelease(EDITIONS)[0].release_date,
   seed = 2026,
 }: GenerateOptions): MockTournament[] {
   const random = createRandom(seed)
-  const startDate = addDays(endDate, -days)
+  const editionOrder = sortByRelease(EDITIONS)
+  const days = daysBetween(startDate, endDate)
   const tournaments: MockTournament[] = []
   let id = 1
 
@@ -90,8 +101,10 @@ export function generateTournaments({
     const chance = weekday === 6 || weekday === 0 ? 0.75 : 0.22
     if (random.next() > chance) continue
 
-    // 0 al inicio del período, 1 al final: sirve para mover la popularidad.
-    const progress = daysBetween(startDate, date) / days
+    // El formato del día: la última edición lanzada. Define qué mazos existen.
+    const edition = editionInForce(EDITIONS, date)
+    if (!edition) continue
+    const editionIndex = editionOrder.findIndex((e) => e.id === edition.id)
 
     const store = random.weighted(STORES, (s) => STORE_WEIGHTS[s.id])
     const format = random.weighted(FORMAT_WEIGHTS, ([, w]) => w)[0]
@@ -104,8 +117,7 @@ export function generateTournaments({
       const isRogue = random.next() < 0.05
       // Los puestos altos favorecen a los mazos con más "strength".
       const archetype = random.weighted(ARCHETYPES, (a) => {
-        const [start, end] = a.popularity
-        const popularity = start + (end - start) * progress
+        const popularity = popularityIn(a, editionIndex)
         return position <= 2 ? popularity * a.strength ** 2 : popularity
       })
       const hasPlayer = random.next() > 0.15
@@ -113,9 +125,7 @@ export function generateTournaments({
       placements.push({
         position,
         player_name: hasPlayer ? PLAYER_NAMES[random.int(0, PLAYER_NAMES.length - 1)] : '',
-        archetype: isRogue
-          ? null
-          : { id: archetype.id, name: archetype.name, slug: archetype.slug, colors: archetype.colors },
+        archetype: isRogue ? null : toPublicArchetype(archetype),
         rogue_name: isRogue ? ROGUE_NAMES[random.int(0, ROGUE_NAMES.length - 1)] : '',
         decklist_url: hasDecklist ? `https://example.com/decklists/${id}-${position}` : '',
       })
@@ -129,10 +139,11 @@ export function generateTournaments({
       id: id++,
       store,
       date,
+      edition,
       format,
       participants,
       top_size: topSize,
-      winner: { archetype: placements[0].archetype, rogue_name: placements[0].rogue_name },
+      top4: placements.slice(0, 4),
       placements,
       status,
     })

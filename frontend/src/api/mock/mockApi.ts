@@ -9,12 +9,13 @@
  *  - un torneo nuevo queda "pending" hasta que lo apruebe un admin.
  */
 import { addDays, todayISO } from '@/lib/dates'
+import { releasedEditions } from '@/lib/editions'
 import { PAGE_SIZE } from '../constants'
 import { ApiError } from '../types'
-import type { Api, StatsFilters, TournamentFilters } from '../types'
+import type { Api, EditionPoint, TournamentFilters } from '../types'
 import { generateTournaments } from './generate'
 import type { MockTournament } from './generate'
-import { ARCHETYPES, STORES } from './seed'
+import { ARCHETYPES, EDITIONS, STORES, toPublicArchetype } from './seed'
 import {
   applyStatsFilters,
   computeArchetypeStats,
@@ -31,9 +32,10 @@ function delay<T>(value: T): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), LATENCY_MS))
 }
 
-const publicArchetypes = ARCHETYPES.map(({ id, name, slug, colors }) => ({ id, name, slug, colors }))
+const publicArchetypes = ARCHETYPES.map(toPublicArchetype)
 
-export function createMockApi(tournaments: MockTournament[]): Api {
+/** `today` decide qué ediciones ya salieron (se fija en los tests). */
+export function createMockApi(tournaments: MockTournament[], today = todayISO()): Api {
   // Copia propia: createTournament agrega elementos y no queremos tocar el arreglo original.
   const db = [...tournaments]
 
@@ -44,9 +46,12 @@ export function createMockApi(tournaments: MockTournament[]): Api {
     )
   }
 
-  /** El rango de meses a graficar: el pedido, o el de los datos si no hay filtro. */
-  function monthRange(filters: StatsFilters) {
-    return { from: filters.date_from, to: filters.date_to }
+  /** La tendencia compara ediciones: se calcula sin el filtro de edición. */
+  function trendFor(filters: TournamentFilters) {
+    return computeTrendStats(
+      applyStatsFilters(db, { ...filters, edition: undefined }),
+      releasedEditions(EDITIONS, today),
+    )
   }
 
   return {
@@ -74,6 +79,8 @@ export function createMockApi(tournaments: MockTournament[]): Api {
     async createTournament(body) {
       const store = STORES.find((s) => s.id === body.store)
       if (!store) throw new ApiError(400, 'La tienda no existe.')
+      const edition = EDITIONS.find((e) => e.id === body.edition)
+      if (!edition) throw new ApiError(400, 'La edición no existe.')
       const id = Math.max(0, ...db.map((t) => t.id)) + 1
       const placements = body.placements.map((p) => ({
         ...p,
@@ -83,10 +90,11 @@ export function createMockApi(tournaments: MockTournament[]): Api {
         id,
         store,
         date: body.date,
+        edition,
         format: body.format,
         participants: body.participants,
         top_size: placements.length,
-        winner: { archetype: placements[0].archetype, rogue_name: placements[0].rogue_name },
+        top4: placements.slice(0, 4),
         placements,
         status: 'pending',
       })
@@ -101,12 +109,16 @@ export function createMockApi(tournaments: MockTournament[]): Api {
       return delay([...publicArchetypes].sort((a, b) => a.name.localeCompare(b.name)))
     },
 
+    async listEditions() {
+      return delay(EDITIONS)
+    },
+
     async getMetaStats(filters) {
       return delay(computeMetaStats(applyStatsFilters(db, filters)))
     },
 
     async getTrendStats(filters) {
-      return delay(computeTrendStats(applyStatsFilters(db, filters), monthRange(filters)))
+      return delay(trendFor(filters))
     },
 
     async getColorStats(filters) {
@@ -116,9 +128,11 @@ export function createMockApi(tournaments: MockTournament[]): Api {
     async getArchetypeStats(slug, filters) {
       const archetype = publicArchetypes.find((a) => a.slug === slug)
       if (!archetype) throw new ApiError(404, 'No encontrado.')
-      return delay(
-        computeArchetypeStats(applyStatsFilters(db, filters), archetype, monthRange(filters)),
-      )
+      const trend = trendFor(filters)
+      const byEdition: EditionPoint[] =
+        trend.series.find((s) => s.archetype.id === archetype.id)?.points ??
+        trend.editions.map((e) => ({ edition: e.slug, appearances: 0, presence: 0 }))
+      return delay(computeArchetypeStats(applyStatsFilters(db, filters), archetype, byEdition))
     },
   }
 }
