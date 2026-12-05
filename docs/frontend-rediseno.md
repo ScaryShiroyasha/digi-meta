@@ -23,6 +23,9 @@
 - Queda para ti: el backend de ediciones e imágenes (ADR 0003) y lo central de la
   Fase 4: cliente HTTP, tipos generados desde OpenAPI, autenticación y errores del
   servidor (detalle al final).
+- **Segunda pasada de diseño:** contraste medido con APCA, textos más claros, letra
+  mínima de 13 px, cada sección en su caja y un solo acento naranja para lo interactivo.
+  Las referencias de UX están en *Dirección visual*.
 - 187 tests pasan (`npm test`), `tsc` y el lint sin errores, y el build de producción funciona.
 
 ## Cómo correrlo
@@ -58,17 +61,64 @@ npm run build      # build de producción en dist/
 
 ## Dirección visual
 
-**Principio central:** el único color "con color" de la página es el de las cartas.
-Botones, links y bordes son neutros. Así, cuando algo es rojo o azul, significa
-"rojo o azul del juego", nunca "botón" o "alerta".
+**Dos tipos de color, sin mezclarlos:**
 
-| Token | Valor | Uso |
-|---|---|---|
-| `noche` | `#10172a` | Fondo de la página |
-| `panel` / `panel-2` | `#172036` / `#1f2a44` | Superficies y hover |
-| `linea` / `linea-2` | `#2c3856` / `#3a4768` | Bordes finos |
-| `tinta` / `tinta-2` / `tinta-3` | `#e9edf5` / `#a3aec6` / `#7c88a4` | Texto (todos ≥ 4.5:1 sobre `panel`) |
-| `game-*` | 7 colores | Sólo para colores de cartas |
+- Los **7 colores del juego** (`game-*`) viven sólo en las marcas de mazo: la carta
+  clave, la franja de color y los trozos de la torta. Si algo es rojo o azul, significa
+  "rojo o azul del juego".
+- Un **único acento naranja** (`acento`) marca lo interactivo y lo destacado: botón
+  principal, pestaña activa, foco del teclado, barras de datos, el 1° lugar y la
+  etiqueta "nuevo". El naranja no es color del juego, así que no se confunde con un mazo.
+
+Todos los tokens están en `src/styles/index.css`.
+
+| Token | Valor | Uso | APCA sobre `panel` |
+|---|---|---|---|
+| `noche` | `#080c18` | Fondo de la página | |
+| `panel` / `panel-2` | `#131b2f` / `#1c2640` | Cajas / superficies dentro de una caja (encabezado de tabla, fichas) | |
+| `linea` / `linea-2` | `#2a3652` / `#3d4c6d` | Divisores / bordes de controles | |
+| `tinta` | `#f1f4f9` | Títulos, valores y todo lo que hay que leer | Lc 99 |
+| `tinta-2` | `#cbd4e4` | Descripciones y texto secundario | Lc 77 |
+| `tinta-3` | `#aeb8ce` | Datos cortos de apoyo (fechas, unidades, ejes), nunca párrafos | Lc 62 |
+| `acento` / `acento-2` | `#ff9a4d` / `#ffb47a` | Interacción y destacados / su hover. Encima va texto `noche` en semibold (Lc 61) | |
+| `game-*` | 7 colores | Sólo colores de cartas | |
+
+### Por qué se cambió el contraste
+
+Los textos suaves de la primera versión **pasaban WCAG 2** y aun así costaba leerlos:
+`tinta-2` daba 7,3:1 y `tinta-3` 4,6:1. El problema es la fórmula: WCAG 2 mide mal los
+pares de colores oscuros, que es justo el caso del modo oscuro. **APCA**, el método que
+se evalúa para WCAG 3, pone esos mismos colores en **Lc 56** y **Lc 36**, bajo el mínimo
+de **Lc 75** que pide para texto corrido (lo preferido es Lc 90). Por eso los tokens
+nuevos se calibraron con APCA y no con la razón de WCAG 2.
+
+Qué cambió:
+
+1. **Texto más claro:** `tinta-2` pasó de Lc 56 a Lc 77 y `tinta-3` de Lc 36 a Lc 62.
+2. **Letra mínima más grande:** `text-xs` = 13 px y `text-sm` = 15 px. El texto chico y
+   delgado se percibe con menos contraste del que dice el número.
+3. **Superficies separadas:** el fondo se oscureció y las cajas se aclararon. Como en el
+   modo oscuro de Material, lo que está "más arriba" es más claro, y nada es negro puro.
+4. **Cajas por sección** (`Card`, en `components/ui/Card.tsx`): cada sección vive en una
+   caja con borde, sombra corta y título. Dentro de una caja no van más cajas con borde:
+   se usa `panel-2`. Las barras de filtros usan `toolbarClass` (o `toolbarBoxClass` si
+   la barra es una grilla).
+5. **Un solo acento** para lo interactivo, en vez de botones blancos y grises.
+
+Para medir un par de colores (paquetes `apca-w3` y `colorparsley`, no están en el
+proyecto):
+
+```js
+import { APCAcontrast, sRGBtoY } from 'apca-w3'
+import { colorParsley } from 'colorparsley'
+
+const lc = (texto, fondo) =>
+  APCAcontrast(sRGBtoY(colorParsley(texto)), sRGBtoY(colorParsley(fondo)))
+
+lc('#cbd4e4', '#131b2f') // ≈ -77: negativo = texto claro sobre fondo oscuro
+```
+
+### Tipografía y marcas de mazo
 
 - **Tipografía:** IBM Plex Sans (texto y tablas) + IBM Plex Sans Condensed (títulos).
   **Doto**, una fuente de matriz de puntos como la pantalla LCD de un V-Pet, se usa
@@ -76,14 +126,32 @@ Botones, links y bordes son neutros. Así, cuando algo es rojo o azul, significa
 - **La carta clave** (`DeckArt`) identifica al mazo donde es protagonista (rankings,
   tops, comparaciones). Abajo lleva una franja con los colores del mazo, así el color
   no depende de la imagen. En tablas densas basta la **franja de color** (`ColorSpine`).
-- **Filas antes que tarjetas:** los datos van en tablas y listas con líneas finas.
-  Sólo es "tarjeta" lo que es un objeto en sí (un torneo, cada mini gráfico).
-- Todos los tokens están en `src/styles/index.css`.
+- **Cajas por sección, filas adentro:** los datos siguen en tablas y listas con líneas
+  finas; la caja agrupa la sección completa. Sólo es tarjeta suelta lo que es un objeto
+  en sí (un torneo, cada mini gráfico).
 
 **De la v1** tomé la portada como "meta report", los torneos como tarjetas con su
-top 4 y el 1° lugar destacado (aquí en blanco y el resto en gris, para no gastar color
-fuera de las cartas). La paleta de la v1 (azul, violeta, esmeralda, naranja...) chocaba
-con los 7 colores del juego, por eso no la reutilicé.
+top 4 y el 1° lugar destacado (ahora con el acento). La paleta de la v1 (azul, violeta,
+esmeralda, naranja...) chocaba con los 7 colores del juego: por eso aquí hay un solo
+acento, el naranja, que no es color del juego.
+
+### Referencias de UX
+
+- Material Design, [Dark theme](https://m2.material.io/design/color/dark-theme): gris
+  oscuro en vez de negro, superficies más claras según la elevación y acentos
+  desaturados.
+- Material, [codelab de tema oscuro](https://codelabs.developers.google.com/codelabs/design-material-darktheme/index.html):
+  niveles de énfasis del texto (87 %, 60 % y 38 % de opacidad).
+- [APCA introduction](https://github.com/Myndex/apca-introduction) y
+  [Why APCA](https://github.com/Myndex/SAPC-APCA/blob/master/documentation/WhyAPCA.md):
+  umbrales Lc y por qué WCAG 2 falla en modo oscuro.
+- Nielsen Norman Group, [Cards: UI-Component Definition](https://www.nngroup.com/articles/cards-component/):
+  las tarjetas sirven para agrupar información.
+- Jakob Nielsen, [Cards: How a 3×5 Rectangle Conquered Screen Design](https://www.uxtigers.com/post/card-pattern):
+  el borde hace el trabajo de agrupar, pero poner tarjetas en todas partes es un error.
+- Toptal, [The Principles of Dark UI Design](https://www.toptal.com/designers/ui/dark-mode-ui-design-tips),
+  y UX Planet, [8 Tips for Dark Theme Design](https://uxplanet.org/8-tips-for-dark-theme-design-8dfc2f8f7ab6):
+  pocos acentos, claros y desaturados.
 
 ## Estructura
 
@@ -116,7 +184,7 @@ frontend/src/
 │   ├── filters/             Filtros conectados a la URL + useEditionScope
 │   ├── tournaments/         Tarjeta, tabla, top y reparto (torta) de un torneo
 │   ├── layout/              Barra superior, logo, pie
-│   └── ui/                  Botón, campos de formulario, estados (carga, vacío, error)
+│   └── ui/                  Botón, Card (cajas), campos de formulario, estados (carga, vacío, error)
 └── pages/                   Un archivo por pantalla (Meta, Arquetipo y Comparar con lazy);
                              pages/meta/MetaShare.tsx es la sección de la torta del Meta
 ```
@@ -267,6 +335,8 @@ Buscar `TODO(Fase 4)` en el código te lleva a cada punto.
    necesitarías registrar para poder calcular un meta share real?
 7. La torta junta los mazos chicos en "Otros". ¿Qué se perdería y qué se ganaría si
    mostrara los 21 mazos como trozos separados?
+8. El `tinta-3` antiguo daba 4,6:1 (pasa WCAG 2 AA) y aun así costaba leerlo. ¿Qué
+   considera APCA que la razón de WCAG 2 no considera, y por qué pesa más en modo oscuro?
 
 ## Pendientes y límites
 
