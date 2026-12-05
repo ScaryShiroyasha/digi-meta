@@ -46,10 +46,15 @@ export function createMockApi(tournaments: MockTournament[], today = todayISO())
     )
   }
 
-  /** La tendencia compara ediciones: se calcula sin el filtro de edición. */
+  /** La tendencia compara ediciones completas: sin filtro de edición ni de fechas. */
   function trendFor(filters: TournamentFilters) {
     return computeTrendStats(
-      applyStatsFilters(db, { ...filters, edition: undefined }),
+      applyStatsFilters(db, {
+        ...filters,
+        edition: undefined,
+        date_from: undefined,
+        date_to: undefined,
+      }),
       releasedEditions(EDITIONS, today),
     )
   }

@@ -44,7 +44,10 @@ const ratio = (part: number, total: number) => (total === 0 ? 0 : part / total)
 
 /** /api/stats/meta/ — presencia en top, victorias y conversión por arquetipo. */
 export function computeMetaStats(tournaments: MockTournament[]): MetaStats {
-  const byArchetype = new Map<number, { archetype: Archetype; appearances: number; wins: number }>()
+  const byArchetype = new Map<
+    number,
+    { archetype: Archetype; appearances: number; wins: number; best_finish: number }
+  >()
   let totalSlots = 0
   const rogue = { appearances: 0, wins: 0 }
 
@@ -61,9 +64,11 @@ export function computeMetaStats(tournaments: MockTournament[]): MetaStats {
         archetype: p.archetype,
         appearances: 0,
         wins: 0,
+        best_finish: p.position,
       }
       row.appearances += 1
       if (isWin) row.wins += 1
+      row.best_finish = Math.min(row.best_finish, p.position)
       byArchetype.set(p.archetype.id, row)
     }
   }

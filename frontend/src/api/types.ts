@@ -133,6 +133,8 @@ export interface MetaRow {
   presence: number
   /** wins ÷ appearances (0 a 1). */
   conversion: number
+  /** Mejor posición alcanzada en el rango filtrado (1 = ganó al menos una vez). */
+  best_finish: number
 }
 
 export interface MetaStats {
@@ -155,8 +157,8 @@ export interface EditionPoint {
 
 /**
  * /api/stats/trend/ — presencia por edición de TODOS los arquetipos.
- * Ignora el filtro de edición (justamente compara ediciones); respeta
- * tipo de torneo y tienda.
+ * Ignora los filtros de edición y de fechas (justamente compara
+ * ediciones completas); respeta tipo de torneo y tienda.
  */
 export interface TrendStats {
   /** Ediciones con torneos, de la más antigua a la más nueva. */

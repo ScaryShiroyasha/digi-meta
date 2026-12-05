@@ -13,7 +13,7 @@ import { ChevronDown, Info } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { queries } from '@/api/queries'
-import type { Edition, MetaStats, TrendStats } from '@/api/types'
+import type { Edition, MetaStats, StatsFilters, TrendStats } from '@/api/types'
 import { ColorBars } from '@/components/charts/ColorBars'
 import { PresenceBar } from '@/components/charts/PresenceBar'
 import { TrendChart } from '@/components/charts/TrendChart'
@@ -22,6 +22,7 @@ import {
   ClearFilters,
   EditionFilter,
   FormatFilter,
+  MonthFilter,
   StoreFilter,
 } from '@/components/filters/Filters'
 import { useEditionScope } from '@/components/filters/useEditionScope'
@@ -29,10 +30,13 @@ import { ButtonLink } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States'
 import { editionChartPoints, niceMax } from '@/lib/chart'
-import { addDays, formatDay } from '@/lib/dates'
+import { addDays, formatDay, formatMonthYear, todayISO } from '@/lib/dates'
 import { previousEdition } from '@/lib/editions'
 import { readStatsFilters, withParam } from '@/lib/filters'
 import { formatInt, formatPercent, plural } from '@/lib/labels'
+import { isMonth, monthDateRange, monthsOf, previousMonth } from '@/lib/months'
+import { ShareSection } from './meta/MetaShare'
+import type { PreviousPeriod } from './meta/MetaShare'
 
 const VISIBLE_ROWS = 10
 const TREND_SERIES = 6
@@ -61,15 +65,37 @@ interface DashboardProps {
 
 function MetaDashboard({ released, current, selected, upcoming }: DashboardProps) {
   const [params] = useSearchParams()
-  const filters = readStatsFilters(params, selected?.slug)
+  const { search } = useLocation()
+  const months = monthsOf(selected, released, todayISO())
+  const monthParam = params.get('mes')
+  const month = isMonth(monthParam) && months.includes(monthParam) ? monthParam : undefined
+  const filters = readStatsFilters(params, selected?.slug, month)
   const meta = useQuery(queries.metaStats(filters))
   const trend = useQuery(queries.trendStats(filters))
   const colors = useQuery(queries.colorStats(filters))
   const previous = selected ? previousEdition(released, selected) : null
 
-  // El link a la comparación conserva tipo de torneo y tienda.
+  // Contra qué se compara cada mazo en la ficha de la torta: el mes anterior
+  // (si se eligió un mes) o la edición anterior.
+  const previousScope = previousPeriodOf(filters, month, previous)
+  const previousQuery = useQuery({
+    ...queries.metaStats(previousScope?.filters ?? {}),
+    enabled: previousScope !== null,
+  })
+  const previousPeriod: PreviousPeriod | null =
+    previousScope && previousQuery.data
+      ? { label: previousScope.label, stats: previousQuery.data }
+      : null
+
+  // El link a la comparación conserva tipo de torneo y tienda (no el mes: compara ediciones completas).
   const compareParams = withParam(withParam(params, 'edicion', undefined), 'desde', previous?.slug)
+  compareParams.delete('mes')
   compareParams.set('hasta', selected?.slug ?? '')
+  const scopeText = month
+    ? `en ${formatMonthYear(month)}${selected ? ` (${selected.code})` : ''}`
+    : selected
+      ? `en ${selected.code}`
+      : 'en todas las ediciones'
 
   return (
     <>
@@ -99,13 +125,19 @@ function MetaDashboard({ released, current, selected, upcoming }: DashboardProps
         <div className="w-60 max-w-full">
           <EditionFilter released={released} selected={selected} />
         </div>
+        <div className="w-52 max-w-full">
+          <MonthFilter
+            months={months}
+            allLabel={selected ? 'Toda la edición' : 'Todos los meses'}
+          />
+        </div>
         <div className="w-48 max-w-full">
           <FormatFilter />
         </div>
         <div className="w-60 max-w-full">
           <StoreFilter />
         </div>
-        <ClearFilters keys={['tipo', 'tienda']} />
+        <ClearFilters keys={['mes', 'tipo', 'tienda']} />
         {meta.data && (
           <p className="w-full text-sm text-tinta-2 lg:ml-auto lg:w-auto lg:pb-2.5" aria-live="polite">
             {plural(meta.data.tournaments, 'torneo')}, {plural(meta.data.total_slots, 'puesto')} de top
@@ -119,12 +151,18 @@ function MetaDashboard({ released, current, selected, upcoming }: DashboardProps
         <DashboardSkeleton />
       ) : meta.data.tournaments === 0 ? (
         <EmptyState title="No hay torneos aprobados con estos filtros.">
-          Prueba con otra edición o quita el filtro de tipo de torneo o tienda.
+          Prueba con otra edición u otro mes, o quita el filtro de tipo de torneo o tienda.
         </EmptyState>
       ) : (
         <div
           className={`flex flex-col gap-14 transition-opacity ${meta.isPlaceholderData ? 'opacity-60' : ''}`}
         >
+          <ShareSection
+            meta={meta.data}
+            previous={previousPeriod}
+            scopeText={scopeText}
+            search={search}
+          />
           <PresenceSection data={meta.data} />
           <TrendSection
             query={trend}
@@ -161,6 +199,32 @@ function MetaDashboard({ released, current, selected, upcoming }: DashboardProps
       )}
     </>
   )
+}
+
+/**
+ * El período anterior al que se está mirando, con sus filtros:
+ *  - con un mes elegido: el mes anterior (de cualquier edición, como en los
+ *    reportes mensuales);
+ *  - si no: la edición anterior completa.
+ */
+function previousPeriodOf(
+  filters: StatsFilters,
+  month: string | undefined,
+  previousEditionOfSelected: Edition | null,
+): { label: string; filters: StatsFilters } | null {
+  const base = { format: filters.format, store: filters.store }
+  if (month) {
+    const prev = previousMonth(month)
+    const range = monthDateRange(prev)
+    return {
+      label: formatMonthYear(prev).replace(/ de \d{4}$/, ''),
+      filters: { ...base, date_from: range.from, date_to: range.to },
+    }
+  }
+  if (filters.edition && previousEditionOfSelected) {
+    return { label: previousEditionOfSelected.code, filters: { ...base, edition: previousEditionOfSelected.slug } }
+  }
+  return null
 }
 
 /** "Timeless Bonds, vigente desde el 4 sep 2026" o "del 22 may al 3 sep 2026". */

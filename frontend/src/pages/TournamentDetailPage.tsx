@@ -7,6 +7,7 @@ import { Link, useParams } from 'react-router'
 import { queries } from '@/api/queries'
 import { ApiError } from '@/api/types'
 import { TopCut } from '@/components/tournaments/TopCut'
+import { TournamentShare } from '@/components/tournaments/TournamentShare'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { formatLongDay } from '@/lib/dates'
 import { FORMAT_LABELS, formatInt } from '@/lib/labels'
@@ -60,6 +61,13 @@ export function TournamentDetailPage() {
               ))}
             </dl>
           </header>
+
+          {/* Con top 4 la torta no aporta: la lista ya se lee de un vistazo. */}
+          {tournament.data.top_size >= 8 && (
+            <div className="mb-12">
+              <TournamentShare placements={tournament.data.placements} />
+            </div>
+          )}
 
           <section aria-labelledby="top">
             <h2 id="top" className="text-xl">

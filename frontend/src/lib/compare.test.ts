@@ -23,6 +23,7 @@ function stats(rows: [Archetype, number, number][]): MetaStats {
     wins,
     presence: appearances / 100,
     conversion: appearances ? wins / appearances : 0,
+    best_finish: wins > 0 ? 1 : 3,
   }))
   return {
     tournaments: 20,

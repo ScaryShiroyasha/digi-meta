@@ -11,6 +11,7 @@
 import type { StatsFilters, TournamentFilters } from '@/api/types'
 import { ALL_EDITIONS } from './editions'
 import { isFormat } from './labels'
+import { monthDateRange } from './months'
 
 function readPositiveInt(value: string | null): number | undefined {
   if (!value) return undefined
@@ -18,13 +19,24 @@ function readPositiveInt(value: string | null): number | undefined {
   return Number.isInteger(n) && n > 0 ? n : undefined
 }
 
-/** URL del dashboard → filtros de /api/stats/. Valores inválidos se ignoran. */
-export function readStatsFilters(params: URLSearchParams, edition: string | undefined): StatsFilters {
+/**
+ * URL del dashboard → filtros de /api/stats/. Valores inválidos se ignoran.
+ * La edición y el mes llegan ya resueltos (los valida la página, que sabe
+ * qué ediciones y meses existen).
+ */
+export function readStatsFilters(
+  params: URLSearchParams,
+  edition: string | undefined,
+  month?: string,
+): StatsFilters {
   const format = params.get('tipo')
+  const range = month ? monthDateRange(month) : undefined
   return {
     edition,
     format: isFormat(format) ? format : undefined,
     store: readPositiveInt(params.get('tienda')),
+    date_from: range?.from,
+    date_to: range?.to,
   }
 }
 

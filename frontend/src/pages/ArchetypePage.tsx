@@ -17,13 +17,15 @@ import {
   ClearFilters,
   EditionFilter,
   FormatFilter,
+  MonthFilter,
   StoreFilter,
 } from '@/components/filters/Filters'
 import { useEditionScope } from '@/components/filters/useEditionScope'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States'
 import { editionChartPoints, niceMax } from '@/lib/chart'
-import { formatDay } from '@/lib/dates'
+import { formatDay, formatMonthYear, todayISO } from '@/lib/dates'
 import { readStatsFilters } from '@/lib/filters'
+import { isMonth, monthsOf } from '@/lib/months'
 import { COLOR_LABELS, FORMAT_LABELS, colorCategory, formatInt, formatPercent } from '@/lib/labels'
 
 export default function ArchetypePage() {
@@ -45,7 +47,12 @@ function ArchetypeView({
 }) {
   const { slug = '' } = useParams()
   const [params] = useSearchParams()
-  const stats = useQuery(queries.archetypeStats(slug, readStatsFilters(params, selected?.slug)))
+  const months = monthsOf(selected, released, todayISO())
+  const monthParam = params.get('mes')
+  const month = isMonth(monthParam) && months.includes(monthParam) ? monthParam : undefined
+  const stats = useQuery(
+    queries.archetypeStats(slug, readStatsFilters(params, selected?.slug, month)),
+  )
 
   // El link de vuelta conserva los filtros: vuelves al dashboard como lo dejaste.
   const backSearch = params.toString() ? `?${params.toString()}` : ''
@@ -91,16 +98,28 @@ function ArchetypeView({
             <div className="w-60 max-w-full">
               <EditionFilter released={released} selected={selected} />
             </div>
+            <div className="w-52 max-w-full">
+              <MonthFilter
+                months={months}
+                allLabel={selected ? 'Toda la edición' : 'Todos los meses'}
+              />
+            </div>
             <div className="w-48 max-w-full">
               <FormatFilter />
             </div>
             <div className="w-60 max-w-full">
               <StoreFilter />
             </div>
-            <ClearFilters keys={['tipo', 'tienda']} />
+            <ClearFilters keys={['mes', 'tipo', 'tienda']} />
           </div>
 
-          <ArchetypeBody data={stats.data} released={released} current={current} selected={selected} />
+          <ArchetypeBody
+            data={stats.data}
+            released={released}
+            current={current}
+            selected={selected}
+            month={month}
+          />
         </div>
       )}
     </>
@@ -112,15 +131,21 @@ function ArchetypeBody({
   released,
   current,
   selected,
+  month,
 }: {
   data: ArchetypeStats
   released: Edition[]
   current: Edition | null
   selected: Edition | null
+  month?: string
 }) {
   const points = editionChartPoints(data.by_edition, released, current)
   const yMax = niceMax(Math.max(...points.map((p) => p.presence), 0))
-  const scopeLabel = selected ? ` en ${selected.code}` : ''
+  const scopeLabel = month
+    ? ` en ${formatMonthYear(month)}`
+    : selected
+      ? ` en ${selected.code}`
+      : ''
   const facts: [string, string][] = [
     [`Presencia en top${scopeLabel}`, formatPercent(data.presence)],
     ['Puestos de top', formatInt(data.appearances)],
