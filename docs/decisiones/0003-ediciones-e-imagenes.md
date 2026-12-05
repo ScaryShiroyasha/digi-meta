@@ -62,6 +62,10 @@ Los umbrales son decisiones de producto, no verdades: viven en
   servidas por CloudFront (Fase 6). En local, `MEDIA_ROOT`.
 - Si no hay imagen (o no carga), el frontend muestra un marcador con los
   colores y las iniciales del mazo.
+- La misma imagen rellena el trozo del mazo en la torta de participación.
+  Por eso conviene subir el **arte recortado y cuadrado** de la carta, no
+  la carta completa: en un trozo angosto, la carta completa mostraría el
+  texto en vez del personaje.
 
 ## Alternativas consideradas
 - **Calcular la edición sólo desde la fecha, sin guardarla.** Más simple,

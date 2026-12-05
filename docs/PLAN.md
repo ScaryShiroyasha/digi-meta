@@ -32,8 +32,8 @@ Lo que había en `Digi-web`:
 
 **Incluye:**
 
-1. **Público:** listado de torneos con filtros (edición, tipo de torneo, tienda, arquetipo) y detalle de cada torneo con su top.
-2. **Público:** dashboard de meta **por edición** (presencia en top por arquetipo, victorias, distribución por color, evolución por edición), con filtros, y comparación entre dos ediciones: qué mazos entraron al meta, cuáles salieron, cuáles subieron y cuáles bajaron.
+1. **Público:** listado de torneos con filtros (edición, tipo de torneo, tienda, arquetipo) y detalle de cada torneo con su top y el reparto por mazo.
+2. **Público:** dashboard de meta **por edición o por mes** (torta de participación en el top con la carta clave de cada mazo, presencia en top por arquetipo, victorias, distribución por color, evolución por edición), con filtros, y comparación entre dos ediciones: qué mazos entraron al meta, cuáles salieron, cuáles subieron y cuáles bajaron.
 3. **Público:** página por arquetipo (carta clave, historial por edición, resultados recientes, listas).
 4. **Reporteros con cuenta:** envían reportes de torneo (top 4, 8 o 16).
 5. **Moderación:** un admin aprueba los reportes antes de que cuenten (con el admin de Django, sin construir UI).
@@ -140,6 +140,7 @@ Placement    tournament → Tournament, position, player_name,
 - **Presencia en top** de un arquetipo = puestos de top que ocupó ÷ total de puestos de top en el rango filtrado.
 - **Victorias** = cantidad de 1° lugares.
 - **Conversión a victoria** = victorias ÷ apariciones en top.
+- **Participación en el top (torta)** = presencia en top de cada mazo, en trozos que suman 100 %. Los que no están entre los 10 primeros o tienen menos de 2 % van en "Otros"; los rogue, aparte.
 - **Evolución** = presencia en top en cada edición.
 - **Cambios entre ediciones:** un mazo está "en el meta" con presencia ≥ 3 %; "entró" o "salió" si cruzó ese umbral entre dos ediciones; "subió" o "bajó" si sigue en el meta y cambió 2 puntos porcentuales o más (definiciones en la ADR 0003).
 - **Distribución por color** = presencia en top agregada por color (un deck bicolor cuenta para ambos colores; lo dejamos explícito en la UI).

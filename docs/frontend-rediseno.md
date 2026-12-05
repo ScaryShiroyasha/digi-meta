@@ -12,6 +12,9 @@
   fechas reales de lanzamiento. Por defecto se muestra la edición vigente.
 - Cada mazo se muestra con su **carta clave**. Mientras no haya imágenes, aparece un
   marcador con los colores y las iniciales del mazo.
+- **Torta de participación** interactiva (por edición, por mes y por torneo): al pasar el
+  mouse por un trozo se ve la ficha de ese mazo. Cuando haya imágenes, cada trozo se
+  rellena con su carta clave.
 - Los datos salen de un **generador determinista** (~110 torneos desde BT-24) con una
   historia armada a propósito: Chronomon aparece en BT-26, Blue Flare se cae del meta.
   Las métricas se calculan igual que lo hará Django en la Fase 5.
@@ -20,7 +23,7 @@
 - Queda para ti: el backend de ediciones e imágenes (ADR 0003) y lo central de la
   Fase 4: cliente HTTP, tipos generados desde OpenAPI, autenticación y errores del
   servidor (detalle al final).
-- 172 tests pasan (`npm test`), `tsc` y el lint sin errores, y el build de producción funciona.
+- 187 tests pasan (`npm test`), `tsc` y el lint sin errores, y el build de producción funciona.
 
 ## Cómo correrlo
 
@@ -45,11 +48,11 @@ npm run build      # build de producción en dist/
 | Ruta | Qué muestra |
 |---|---|
 | `/` | Los 5 mazos que más llegan al top en la edición vigente, qué subió y qué bajó respecto de la edición anterior, y los últimos torneos como tarjetas con su top 4 (la idea de la v1) |
-| `/meta?edicion=bt-26&tipo=&tienda=` | Dashboard de una edición: tabla de presencia, victorias y conversión, evolución por edición y presencia por color |
+| `/meta?edicion=bt-26&mes=&tipo=&tienda=` | Dashboard de una edición (o de un mes): torta de participación con ficha al pasar el mouse, tabla de presencia, victorias y conversión, evolución por edición y presencia por color |
 | `/meta/comparar?desde=bt-25&hasta=bt-26` | Qué mazos entraron al meta, salieron, subieron o bajaron entre dos ediciones, más un gráfico con todos los mazos |
 | `/arquetipos/:slug` | Ficha de un mazo: carta clave, números de la edición, evolución por edición, resultados por posición y recientes |
 | `/torneos` | Listado con filtros (edición, tipo, tienda, arquetipo) |
-| `/torneos/:id` | Detalle con el top completo |
+| `/torneos/:id` | Detalle con el top completo y, en tops de 8 o 16, la torta del reparto del top |
 | `/reportar` | Formulario de reporte; la edición se propone según la fecha |
 | `/ingresar` | Login (sólo la interfaz) |
 
@@ -103,16 +106,19 @@ frontend/src/
 ├── lib/
 │   ├── editions.ts          Edición vigente, anterior, próxima, la de la URL
 │   ├── compare.ts           ⭐ Comparación entre ediciones (umbrales y grupos)
-│   ├── filters.ts           Filtros de la URL ↔ filtros de la API
+│   ├── share.ts             ⭐ Trozos de la torta (con "Otros" y rogue)
+│   ├── donut.ts             Geometría de la torta (ángulos y paths SVG)
+│   ├── filters.ts, months.ts  Filtros de la URL (edición, mes...) ↔ filtros de la API
 │   └── chart.ts, dates.ts, labels.ts, deck.ts
 ├── components/
 │   ├── deck/                DeckArt, ColorSpine, DeckName, RankNumeral, EditionTag
-│   ├── charts/              TrendChart (Recharts), barras en HTML
+│   ├── charts/              ShareDonut + ShareLegend (torta), TrendChart (Recharts), barras
 │   ├── filters/             Filtros conectados a la URL + useEditionScope
-│   ├── tournaments/         Tarjeta, tabla y top de un torneo
+│   ├── tournaments/         Tarjeta, tabla, top y reparto (torta) de un torneo
 │   ├── layout/              Barra superior, logo, pie
 │   └── ui/                  Botón, campos de formulario, estados (carga, vacío, error)
-└── pages/                   Un archivo por pantalla (Meta, Arquetipo y Comparar con lazy)
+└── pages/                   Un archivo por pantalla (Meta, Arquetipo y Comparar con lazy);
+                             pages/meta/MetaShare.tsx es la sección de la torta del Meta
 ```
 
 ## Cómo viaja un dato (ejemplo: el dashboard)
@@ -164,6 +170,32 @@ Las decisiones están en la [ADR 0003](decisiones/0003-ediciones-e-imagenes.md)
   el arte de la carta (mitad superior) y, si no hay imagen o no carga, muestra el
   marcador. La demo no trae imágenes: no podía usar el arte oficial de las cartas.
 
+## La torta de participación
+
+La pediste como gráfico de torta aunque no sea lo más recomendado en general, porque en
+el TCG es la forma habitual de mostrar qué mazos dominan un formato, un mes o un torneo.
+Para que se lea bien:
+
+- **Qué mide:** la parte de los **puestos de top** que ocupó cada mazo (suma 100 %).
+  No es el "meta share" de todos los inscritos, por la misma limitación de siempre.
+- **Pocos trozos:** los 10 mazos más presentes (con al menos 2 %) tienen trozo propio;
+  el resto va en "Otros" y los rogue en su propio trozo (`lib/share.ts`).
+- **Va con números exactos:** la leyenda y la tabla de abajo dan los valores precisos;
+  la torta es para ver de un vistazo quién domina.
+- **Interacción:** pasar el mouse por un trozo (o por una fila de la leyenda) lo saca hacia
+  afuera, atenúa el resto y muestra su ficha: participación, puestos, victorias,
+  conversión, mejor resultado y cambio respecto del período anterior (la edición anterior,
+  o el mes anterior si filtras por mes). Clic o toque lo deja fijo; otro clic lo suelta.
+  Con teclado se recorre la leyenda con Tab.
+- **Imagen de la carta clave como relleno:** cada trozo usa un `<pattern>` SVG con la
+  `image_url` del arquetipo, recortada como `object-fit: cover`. Lo probé con una imagen de
+  prueba y funciona; mientras no haya imágenes se usan los colores del mazo. Para que se
+  vea el personaje y no el texto de la carta, conviene que el backend entregue el **arte
+  recortado y cuadrado**, no la carta completa.
+- **Hecha a mano en SVG** (no con Recharts): así se pueden usar patrones con imágenes,
+  espacios iguales entre trozos y la misma selección compartida entre torta, leyenda y ficha
+  (`components/charts/useSliceSelection.ts`). La geometría está en `lib/donut.ts`, con tests.
+
 ## Los datos de prueba como especificación del backend
 
 `src/api/mock/stats.ts` hace en TypeScript lo que tus endpoints `/api/stats/...` harán
@@ -177,8 +209,8 @@ Campos que el frontend espera y conviene que tus serializers entreguen:
 | `GET /api/editions/` | `code`, `name`, `slug`, `release_date` | Selectores de edición y "edición vigente" |
 | `GET /api/archetypes/` | `key_card`, `image_url` | La carta clave en toda la app |
 | `GET /api/tournaments/` | `edition`, `top_size`, `top4` | Las tarjetas muestran el top 4 sin pedir el detalle |
-| `GET /api/stats/meta/` | `rogue` aparte de `rows` | Los rogue no tienen arquetipo, pero ocupan puestos |
-| `GET /api/stats/trend/` | `editions`, `series[].points[]` por edición | Evolución por edición (ignora `?edition=`) |
+| `GET /api/stats/meta/` | `rogue` aparte de `rows`; `best_finish` en cada fila | Los rogue ocupan puestos sin tener arquetipo; el mejor resultado va en la ficha de la torta |
+| `GET /api/stats/trend/` | `editions`, `series[].points[]` por edición | Evolución por edición (ignora `?edition=` y las fechas) |
 | `GET /api/stats/colors/` | `rogue_slots` | Para explicar por qué no suman al gráfico |
 | `GET /api/archetypes/{slug}/stats/` | `finishes`, `best_finish`, `by_edition`, `recent` | La ficha del arquetipo |
 
@@ -233,6 +265,8 @@ Buscar `TODO(Fase 4)` en el código te lleva a cada punto.
    cambio real? ¿Qué información de la página te ayuda a no sobreinterpretarlo?
 6. En `/meta` la columna dice "Presencia en top" y no "Meta share". ¿Qué dato
    necesitarías registrar para poder calcular un meta share real?
+7. La torta junta los mazos chicos en "Otros". ¿Qué se perdería y qué se ganaría si
+   mostrara los 21 mazos como trozos separados?
 
 ## Pendientes y límites
 
