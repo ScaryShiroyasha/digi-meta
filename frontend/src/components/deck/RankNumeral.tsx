@@ -18,7 +18,7 @@ export function RankNumeral({ position, size = 'md', className = '' }: RankNumer
   return (
     <span
       className={`inline-block shrink-0 font-dot leading-none font-black tabular-nums ${SIZES[size]} ${
-        position === 1 ? 'text-tinta' : 'text-tinta-2'
+        position === 1 ? 'text-acento' : 'text-tinta-2'
       } ${className}`}
     >
       <span aria-hidden>{position}</span>

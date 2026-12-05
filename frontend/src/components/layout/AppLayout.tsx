@@ -17,9 +17,9 @@ const NAV = [
 ]
 
 function navClass({ isActive }: { isActive: boolean }) {
-  return `relative px-1 py-2 text-sm transition-colors ${
+  return `relative px-1 py-3 text-sm font-medium transition-colors ${
     isActive
-      ? 'text-tinta after:absolute after:inset-x-1 after:-bottom-px after:h-0.5 after:bg-tinta'
+      ? 'text-tinta after:absolute after:inset-x-1 after:-bottom-px after:h-[3px] after:rounded-t-sm after:bg-acento'
       : 'text-tinta-2 hover:text-tinta'
   }`
 }
@@ -35,15 +35,16 @@ export function AppLayout() {
       </a>
 
       {USING_MOCK_DATA && (
-        <div className="border-b border-linea bg-panel">
-          <p className="mx-auto max-w-6xl px-4 py-1.5 text-xs text-tinta-2 sm:px-6">
-            Modo demo: los torneos y estadísticas son datos de prueba generados en el navegador.
+        <div className="border-b border-acento/30 bg-acento/10">
+          <p className="mx-auto max-w-6xl px-4 py-1.5 text-xs text-tinta sm:px-6">
+            <span className="font-semibold text-acento">Modo demo:</span> los torneos y
+            estadísticas son datos de prueba generados en el navegador.
           </p>
         </div>
       )}
 
-      <header className="border-b border-linea">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-4 pt-3 sm:flex-nowrap sm:px-6 sm:py-3">
+      <header className="border-b border-linea bg-panel shadow-caja">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-4 pt-3 sm:flex-nowrap sm:px-6 sm:py-0">
           <Link to="/" aria-label="Digi Meta, inicio" className="rounded-sm py-1">
             <Wordmark />
           </Link>
@@ -75,7 +76,7 @@ export function AppLayout() {
         </Suspense>
       </main>
 
-      <footer className="border-t border-linea">
+      <footer className="border-t border-linea bg-panel">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-tinta-3 sm:flex-row sm:justify-between sm:px-6">
           <p>Resultados reportados por la comunidad. Sólo se publican torneos aprobados.</p>
           <p>

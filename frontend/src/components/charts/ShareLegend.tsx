@@ -43,7 +43,7 @@ export function ShareLegend({
               onClick={() => onSelect(slice.key)}
               className={`flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors ${
                 active ? 'bg-panel-2 text-tinta' : 'text-tinta-2 hover:bg-panel-2/60 hover:text-tinta'
-              } ${pinnedKey === slice.key ? 'ring-1 ring-tinta-3' : ''}`}
+              } ${pinnedKey === slice.key ? 'ring-1 ring-acento' : ''}`}
             >
               {slice.deck ? (
                 <DeckArt deck={slice.deck} size="xs" />

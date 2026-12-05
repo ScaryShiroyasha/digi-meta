@@ -21,6 +21,7 @@ import {
   StoreFilter,
 } from '@/components/filters/Filters'
 import { useEditionScope } from '@/components/filters/useEditionScope'
+import { Card, cardClass, toolbarClass } from '@/components/ui/Card'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States'
 import { editionChartPoints, niceMax } from '@/lib/chart'
 import { formatDay, formatMonthYear, todayISO } from '@/lib/dates'
@@ -93,7 +94,7 @@ function ArchetypeView({
           <div
             role="search"
             aria-label="Filtrar estadísticas del arquetipo"
-            className="mb-8 flex flex-wrap items-end gap-x-4 gap-y-3"
+            className={`mb-8 ${toolbarClass}`}
           >
             <div className="w-60 max-w-full">
               <EditionFilter released={released} selected={selected} />
@@ -154,63 +155,54 @@ function ArchetypeBody({
   ]
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-8">
       {data.appearances === 0 ? (
         <EmptyState title={`${data.archetype.name} no llegó a ningún top${scopeLabel}.`}>
           Prueba con otra edición o quita los filtros de tipo de torneo y tienda.
         </EmptyState>
       ) : (
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-linea bg-linea lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-linea bg-linea shadow-caja lg:grid-cols-4">
           {facts.map(([label, value]) => (
             <div key={label} className="bg-panel px-4 py-4 sm:px-5">
-              <dt className="text-sm text-tinta-2">{label}</dt>
+              <dt className="text-sm font-medium text-tinta-2">{label}</dt>
               <dd className="mt-1 font-cond text-2xl font-semibold">{value}</dd>
             </div>
           ))}
         </dl>
       )}
 
-      <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-14">
-        <section aria-labelledby="evolucion">
-          <h2 id="evolucion" className="text-xl">
-            Evolución por edición
-          </h2>
-          <p className="mt-1 text-sm text-tinta-2">
-            Qué parte de los puestos de top ocupó en cada edición. El punto hueco es la edición en
-            curso.
-          </p>
-          <div className="mt-4">
-            {points.length < 2 ? (
-              <p className="text-sm text-tinta-3">
-                Hay datos de una sola edición: la evolución aparece cuando haya al menos dos.
-              </p>
-            ) : (
-              <TrendChart points={points} yMax={yMax} />
-            )}
-          </div>
-        </section>
+      <div className="grid items-start gap-8 lg:grid-cols-[1.6fr_1fr]">
+        <Card
+          title="Evolución por edición"
+          titleId="evolucion"
+          description="Qué parte de los puestos de top ocupó en cada edición. El punto hueco es la edición en curso."
+        >
+          {points.length < 2 ? (
+            <p className="text-sm text-tinta-2">
+              Hay datos de una sola edición: la evolución aparece cuando haya al menos dos.
+            </p>
+          ) : (
+            <TrendChart points={points} yMax={yMax} />
+          )}
+        </Card>
 
         {data.appearances > 0 && (
-          <section aria-labelledby="posiciones">
-            <h2 id="posiciones" className="text-xl">
-              Resultados por posición
-            </h2>
-            <p className="mt-1 text-sm text-tinta-2">
-              Mejor resultado{scopeLabel}: {data.best_finish ? `${data.best_finish}° lugar` : 'sin top'}.
-            </p>
-            <div className="mt-5">
-              <CountBars rows={data.finishes.map((f) => ({ label: f.bucket, count: f.count }))} />
-            </div>
-          </section>
+          <Card
+            title="Resultados por posición"
+            titleId="posiciones"
+            description={`Mejor resultado${scopeLabel}: ${data.best_finish ? `${data.best_finish}° lugar` : 'sin top'}.`}
+          >
+            <CountBars rows={data.finishes.map((f) => ({ label: f.bucket, count: f.count }))} />
+          </Card>
         )}
       </div>
 
       {data.recent.length > 0 && (
-        <section aria-labelledby="recientes">
+        <section aria-labelledby="recientes" className={`px-5 pt-5 pb-2 sm:px-6 sm:pt-6 ${cardClass}`}>
           <h2 id="recientes" className="text-xl">
             Resultados recientes
           </h2>
-          <ol className="mt-4 divide-y divide-linea border-y border-linea">
+          <ol className="mt-3 divide-y divide-linea">
             {data.recent.map((result) => (
               <li
                 key={`${result.tournament.id}-${result.position}`}

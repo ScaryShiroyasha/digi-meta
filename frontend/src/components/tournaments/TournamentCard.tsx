@@ -7,14 +7,15 @@ import type { TournamentListItem } from '@/api/types'
 import { DeckName } from '@/components/deck/DeckName'
 import { EditionTag } from '@/components/deck/EditionTag'
 import { RankNumeral } from '@/components/deck/RankNumeral'
+import { cardClass } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/States'
 import { formatDay } from '@/lib/dates'
 import { FORMAT_LABELS, plural } from '@/lib/labels'
 
 export function TournamentCard({ tournament: t }: { tournament: TournamentListItem }) {
   return (
-    <article className="flex flex-col rounded-lg border border-linea bg-panel">
-      <header className="flex items-start justify-between gap-3 border-b border-linea px-4 py-3">
+    <article className={`flex flex-col overflow-hidden ${cardClass}`}>
+      <header className="flex items-start justify-between gap-3 border-b border-linea bg-panel-2 px-4 py-3">
         <div className="min-w-0">
           <h3 className="truncate font-sans text-base font-semibold">
             <Link to={`/torneos/${t.id}`} className="link">
@@ -55,7 +56,7 @@ export function TournamentCard({ tournament: t }: { tournament: TournamentListIt
 
 export function TournamentCardSkeleton() {
   return (
-    <div className="rounded-lg border border-linea bg-panel p-4" aria-hidden>
+    <div className={`p-4 ${cardClass}`} aria-hidden>
       <Skeleton className="h-4 w-2/3" />
       <Skeleton className="mt-2 h-3 w-1/2" />
       <div className="mt-5 flex flex-col gap-3">

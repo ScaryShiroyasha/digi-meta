@@ -15,6 +15,7 @@ import type { Edition, MetaStats } from '@/api/types'
 import { DeckName } from '@/components/deck/DeckName'
 import { ClearFilters, FormatFilter, StoreFilter } from '@/components/filters/Filters'
 import { useEditionScope } from '@/components/filters/useEditionScope'
+import { cardClass, toolbarClass } from '@/components/ui/Card'
 import { Select } from '@/components/ui/Field'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States'
@@ -96,7 +97,7 @@ function Comparison({
       <div
         role="search"
         aria-label="Elegir ediciones y filtros"
-        className="mb-8 flex flex-wrap items-end gap-x-4 gap-y-3 border-b border-linea pb-6"
+        className={`mb-8 ${toolbarClass}`}
       >
         <EditionSelect param="desde" label="Desde" value={before} released={released} />
         <ArrowRight aria-hidden className="mb-3 hidden size-4 text-tinta-3 sm:block" />
@@ -216,7 +217,7 @@ function CompareBody({ before, after, beforeStats, afterStats, search, stale }: 
         )}
       </div>
 
-      <section aria-label="Movimientos" className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+      <section aria-label="Movimientos" className="grid gap-6 md:grid-cols-2">
         <MovementGroup
           title="Entraron al meta"
           description={`Menos de ${formatPercent(META_THRESHOLD)} en ${before.code}, ${formatPercent(META_THRESHOLD)} o más en ${after.code}.`}
@@ -249,7 +250,7 @@ function CompareBody({ before, after, beforeStats, afterStats, search, stale }: 
 
       <Dumbbells rows={rows} before={before} after={after} search={search} />
 
-      <aside className="flex max-w-3xl gap-3 rounded-lg border border-linea px-4 py-3 text-sm text-tinta-2">
+      <aside className="flex max-w-3xl gap-3 rounded-lg border border-linea bg-panel px-4 py-3 text-sm text-tinta-2">
         <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-tinta-3" />
         <p>
           <span className="font-medium text-tinta">Cómo se clasifica.</span> Un mazo está «en el
@@ -277,18 +278,23 @@ function MovementGroup({
   search: string
 }) {
   return (
-    <section className="min-w-0">
+    <section className={`min-w-0 p-5 sm:p-6 ${cardClass}`}>
       <h2 className="text-xl">
-        {title} <span className="font-sans text-base font-normal text-tinta-3">({rows.length})</span>
+        {title} <span className="font-sans text-base font-normal text-tinta-2">({rows.length})</span>
       </h2>
-      <p className="mt-1 text-sm text-tinta-3">{description}</p>
+      <p className="mt-1 text-sm text-tinta-2">{description}</p>
       {rows.length === 0 ? (
-        <p className="mt-4 text-sm text-tinta-2">{empty}</p>
+        <p className="mt-4 rounded-lg bg-panel-2 px-4 py-3 text-sm text-tinta-2">{empty}</p>
       ) : (
-        <ul className="mt-3 divide-y divide-linea border-y border-linea">
+        <ul className="mt-3 divide-y divide-linea">
           {rows.map((row) => (
-            <li key={row.archetype.id} className="flex items-center gap-3 py-2.5">
-              <span className="flex min-w-0 flex-1 items-center gap-2">
+            <li
+              key={row.archetype.id}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5"
+            >
+              {/* flex-auto (no flex-1): el nombre mide lo que mide su texto, así que en
+                  pantallas angostas los números bajan a otra línea en vez de cortar el nombre. */}
+              <span className="flex min-w-0 flex-auto items-center gap-2">
                 <DeckName
                   deck={{ archetype: row.archetype, rogue_name: '' }}
                   size="md"
@@ -296,12 +302,12 @@ function MovementGroup({
                   search={search}
                 />
                 {row.isNew && (
-                  <span className="shrink-0 rounded-sm bg-tinta px-1.5 text-xs font-medium text-noche">
+                  <span className="shrink-0 rounded-sm bg-acento px-1.5 text-xs font-semibold text-noche">
                     nuevo
                   </span>
                 )}
               </span>
-              <span className="shrink-0 text-right text-sm tabular-nums">
+              <span className="ml-auto shrink-0 text-right text-sm tabular-nums">
                 <span className="text-tinta-3">
                   {formatPercent(row.before.presence)} → {formatPercent(row.after.presence)}
                 </span>
@@ -349,7 +355,7 @@ function Dumbbells({
   const x = (value: number) => `${(value / scale) * 100}%`
 
   return (
-    <section aria-labelledby="todos">
+    <section aria-labelledby="todos" className={`p-5 sm:p-6 ${cardClass}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 id="todos" className="text-xl">
@@ -373,7 +379,7 @@ function Dumbbells({
         </Legend>
       </div>
 
-      <ul className="mt-5 rounded-lg border border-linea bg-panel px-4 py-2">
+      <ul className="mt-5 rounded-lg bg-panel-2 px-4 py-2">
         {visible.map((row) => {
           const lo = Math.min(row.before.presence, row.after.presence)
           const hi = Math.max(row.before.presence, row.after.presence)
@@ -439,7 +445,7 @@ function Dot({
     <span
       style={style}
       className={`inline-block size-2.5 rounded-full ${
-        hollow ? 'border-[1.5px] border-tinta-2 bg-panel' : 'bg-tinta'
+        hollow ? 'border-[1.5px] border-tinta-2 bg-panel-2' : 'bg-acento'
       } ${positioned ? 'absolute top-1/2 -translate-x-1/2 -translate-y-1/2' : ''}`}
     />
   )

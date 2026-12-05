@@ -12,9 +12,9 @@ export function CountBars({ rows }: CountBarsProps) {
       {rows.map((row) => (
         <li key={row.label} className="grid grid-cols-[3.5rem_1fr_2.5rem] items-center gap-3 text-sm">
           <span className="text-tinta-2">{row.label}</span>
-          <span className="h-2 rounded-full bg-linea/50" aria-hidden>
+          <span className="h-2 rounded-full bg-linea" aria-hidden>
             <span
-              className="block h-full rounded-full bg-tinta-2"
+              className="block h-full rounded-full bg-acento"
               style={{ width: `${max > 0 ? (row.count / max) * 100 : 0}%` }}
             />
           </span>

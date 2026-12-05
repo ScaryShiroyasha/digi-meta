@@ -147,7 +147,7 @@ export function ShareDonut({
               <path
                 d={arc.path}
                 fill="none"
-                stroke={active ? 'var(--color-tinta)' : 'rgb(255 255 255 / 0.16)'}
+                stroke={active ? 'var(--color-acento)' : 'rgb(255 255 255 / 0.16)'}
                 strokeWidth={active ? 2 : 1}
               />
               {arc.showLabel && (

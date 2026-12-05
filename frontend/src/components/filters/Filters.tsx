@@ -82,7 +82,7 @@ export function EditionFilter({
             {edition.code} {edition.name}
           </option>
         ))}
-        <option value={ALL_EDITIONS}>Todas las ediciones</option>
+        <option value={ALL_EDITIONS}>Todas</option>
       </Select>
     </LabeledControl>
   )

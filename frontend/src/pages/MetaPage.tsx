@@ -27,6 +27,7 @@ import {
 } from '@/components/filters/Filters'
 import { useEditionScope } from '@/components/filters/useEditionScope'
 import { ButtonLink } from '@/components/ui/Button'
+import { Card, toolbarClass } from '@/components/ui/Card'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States'
 import { editionChartPoints, niceMax } from '@/lib/chart'
@@ -120,7 +121,7 @@ function MetaDashboard({ released, current, selected, upcoming }: DashboardProps
       <div
         role="search"
         aria-label="Filtrar estadísticas"
-        className="mb-10 flex flex-wrap items-end gap-x-4 gap-y-3 border-b border-linea pb-6"
+        className={`mb-8 ${toolbarClass}`}
       >
         <div className="w-60 max-w-full">
           <EditionFilter released={released} selected={selected} />
@@ -155,7 +156,7 @@ function MetaDashboard({ released, current, selected, upcoming }: DashboardProps
         </EmptyState>
       ) : (
         <div
-          className={`flex flex-col gap-14 transition-opacity ${meta.isPlaceholderData ? 'opacity-60' : ''}`}
+          className={`flex flex-col gap-8 transition-opacity ${meta.isPlaceholderData ? 'opacity-60' : ''}`}
         >
           <ShareSection
             meta={meta.data}
@@ -170,12 +171,11 @@ function MetaDashboard({ released, current, selected, upcoming }: DashboardProps
             current={current}
             editionLabel={selected?.code}
           />
-          <section aria-labelledby="colores" className="grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:gap-14">
-            <div>
-              <h2 id="colores" className="text-xl">
-                Presencia por color
-              </h2>
-              <p className="mt-2 max-w-prose text-sm text-tinta-2">
+          <Card
+            title="Presencia por color"
+            titleId="colores"
+            description={
+              <>
                 Un mazo de dos colores cuenta para ambos, así que la suma pasa de 100%. Los mazos
                 de 3 o más colores van juntos en Multicolor.
                 {colors.data && colors.data.rogue_slots > 0 && (
@@ -185,16 +185,19 @@ function MetaDashboard({ released, current, selected, upcoming }: DashboardProps
                     tienen colores registrados.
                   </>
                 )}
-              </p>
+              </>
+            }
+          >
+            <div className="max-w-3xl">
+              {colors.isError ? (
+                <ErrorState error={colors.error} onRetry={() => colors.refetch()} />
+              ) : colors.data ? (
+                <ColorBars rows={colors.data.rows} />
+              ) : (
+                <Skeleton className="h-64" />
+              )}
             </div>
-            {colors.isError ? (
-              <ErrorState error={colors.error} onRetry={() => colors.refetch()} />
-            ) : colors.data ? (
-              <ColorBars rows={colors.data.rows} />
-            ) : (
-              <Skeleton className="h-64" />
-            )}
-          </section>
+          </Card>
         </div>
       )}
     </>
@@ -261,23 +264,20 @@ function PresenceSection({ data }: { data: MetaStats }) {
   const max = data.rows[0]?.presence ?? 0
   const hidden = data.rows.length - VISIBLE_ROWS
 
-  const th = 'px-3 py-2.5 text-xs font-medium text-tinta-3 first:pl-4 last:pr-4'
-  const td = 'px-3 py-2.5 first:pl-4 last:pr-4'
+  const th = 'px-3 py-2.5 text-xs font-semibold text-tinta-2 first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6'
+  const td = 'px-3 py-2.5 first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6'
 
   return (
-    <section aria-labelledby="presencia">
-      <h2 id="presencia" className="text-xl">
-        Presencia en top por arquetipo
-      </h2>
-      <p className="mt-2 max-w-prose text-sm text-tinta-2">
-        Presencia: qué parte de los puestos de top ocupó cada mazo. Conversión: de las veces que
-        llegó al top, cuántas ganó el torneo.
-      </p>
-
-      <div className="mt-5 overflow-hidden rounded-lg border border-linea bg-panel">
+    <Card
+      title="Presencia en top por arquetipo"
+      titleId="presencia"
+      description="Presencia: qué parte de los puestos de top ocupó cada mazo. Conversión: de las veces que llegó al top, cuántas ganó el torneo."
+      padding="flush"
+    >
+      <div className="overflow-hidden border-t border-linea">
         <table className="w-full text-sm">
           <caption className="sr-only">Presencia en top, victorias y conversión por arquetipo</caption>
-          <thead className="border-b border-linea">
+          <thead className="border-b border-linea bg-panel-2">
             <tr>
               <th scope="col" className={`${th} w-10 text-left`}>
                 <abbr title="Lugar" className="no-underline">
@@ -354,10 +354,11 @@ function PresenceSection({ data }: { data: MetaStats }) {
         </table>
       </div>
 
+      <div className="flex flex-col items-start gap-4 border-t border-linea px-5 py-4 sm:px-6">
       {hidden > 0 && (
         <button
           type="button"
-          className="mt-2 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-tinta-2 hover:bg-panel-2 hover:text-tinta"
+          className="-ml-3 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-tinta hover:bg-panel-2"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
         >
@@ -369,7 +370,7 @@ function PresenceSection({ data }: { data: MetaStats }) {
         </button>
       )}
 
-      <aside className="mt-6 flex max-w-3xl gap-3 rounded-lg border border-linea px-4 py-3 text-sm text-tinta-2">
+      <aside className="flex max-w-3xl gap-3 rounded-lg bg-panel-2 px-4 py-3 text-sm text-tinta-2">
         <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-tinta-3" />
         <p>
           <span className="font-medium text-tinta">Por qué «presencia en top» y no «meta share».</span>{' '}
@@ -378,7 +379,8 @@ function PresenceSection({ data }: { data: MetaStats }) {
           un win rate.
         </p>
       </aside>
-    </section>
+      </div>
+    </Card>
   )
 }
 
@@ -391,34 +393,33 @@ interface TrendSectionProps {
 
 function TrendSection({ query, meta, current, editionLabel }: TrendSectionProps) {
   return (
-    <section aria-labelledby="evolucion">
-      <h2 id="evolucion" className="text-xl">
-        Evolución por edición
-      </h2>
-      <p className="mt-2 max-w-prose text-sm text-tinta-2">
-        Presencia en top en cada edición de los {TREND_SERIES} mazos más presentes
-        {editionLabel ? ` en ${editionLabel}` : ''}. Todos los gráficos usan la misma escala. El
-        punto hueco es la edición en curso: sus números todavía cambian.
-      </p>
-
+    <Card
+      title="Evolución por edición"
+      titleId="evolucion"
+      description={
+        <>
+          Presencia en top en cada edición de los {TREND_SERIES} mazos más presentes
+          {editionLabel ? ` en ${editionLabel}` : ''}. Todos los gráficos usan la misma escala. El
+          punto hueco es la edición en curso: sus números todavía cambian.
+        </>
+      }
+    >
       {query.isError ? (
-        <div className="mt-5">
-          <ErrorState error={query.error} onRetry={() => query.refetch()} />
-        </div>
+        <ErrorState error={query.error} onRetry={() => query.refetch()} />
       ) : !query.data ? (
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: TREND_SERIES }, (_, i) => (
             <Skeleton key={i} className="h-44" />
           ))}
         </div>
       ) : query.data.editions.length < 2 ? (
-        <p className="mt-5 text-sm text-tinta-3">
+        <p className="text-sm text-tinta-2">
           Hay datos de una sola edición: la evolución aparece cuando haya al menos dos.
         </p>
       ) : (
         <TrendMultiples data={query.data} meta={meta} current={current} />
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -440,9 +441,9 @@ function TrendMultiples({
 
   return (
     <>
-      <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {series.map((s) => (
-          <li key={s.archetype.id} className="rounded-lg border border-linea bg-panel p-4 pb-2">
+          <li key={s.archetype.id} className="rounded-lg bg-panel-2 p-4 pb-2">
             <div className="mb-2">
               <DeckName deck={{ archetype: s.archetype, rogue_name: '' }} size="sm" art search={search} />
             </div>
@@ -461,7 +462,7 @@ function TrendMultiples({
           <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
           Ver los datos en una tabla
         </summary>
-        <div className="mt-3 overflow-x-auto rounded-lg border border-linea bg-panel">
+        <div className="mt-3 overflow-x-auto rounded-lg bg-panel-2">
           <table className="w-full text-sm">
             <caption className="sr-only">Presencia en top por edición</caption>
             <thead className="border-b border-linea">

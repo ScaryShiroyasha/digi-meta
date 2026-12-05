@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form'
 import { Info } from 'lucide-react'
 import { USING_MOCK_DATA } from '@/api/client'
 import { Button } from '@/components/ui/Button'
+import { cardClass } from '@/components/ui/Card'
 import { Field, Input } from '@/components/ui/Field'
 
 interface LoginValues {
@@ -36,7 +37,7 @@ export function LoginPage() {
 
       <form
         noValidate
-        className="flex flex-col gap-5"
+        className={`flex flex-col gap-5 p-5 sm:p-6 ${cardClass}`}
         onSubmit={handleSubmit(() => setNotConnected(USING_MOCK_DATA))}
       >
         <Field label="Usuario" htmlFor="username" error={errors.username?.message}>

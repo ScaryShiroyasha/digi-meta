@@ -17,6 +17,7 @@ import { queries } from '@/api/queries'
 import type { Archetype, TournamentCreate } from '@/api/types'
 import { RankNumeral } from '@/components/deck/RankNumeral'
 import { Button, ButtonLink } from '@/components/ui/Button'
+import { cardClass } from '@/components/ui/Card'
 import { Field, FieldError, Input, Select } from '@/components/ui/Field'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
@@ -117,9 +118,9 @@ export function ReportPage() {
       <form
         noValidate
         onSubmit={handleSubmit((values) => mutation.mutate(toPayload(values)))}
-        className="flex flex-col gap-12"
+        className="flex flex-col gap-8"
       >
-        <section aria-labelledby="datos" className="flex flex-col gap-5">
+        <section aria-labelledby="datos" className={`flex flex-col gap-5 p-5 sm:p-6 ${cardClass}`}>
           <h2 id="datos" className="text-xl">
             El torneo
           </h2>
@@ -229,7 +230,7 @@ export function ReportPage() {
           </div>
         </section>
 
-        <section aria-labelledby="top" className="flex flex-col gap-3">
+        <section aria-labelledby="top" className={`flex flex-col gap-3 p-5 sm:p-6 ${cardClass}`}>
           <div>
             <h2 id="top" className="text-xl">
               El top
@@ -265,7 +266,7 @@ export function ReportPage() {
           </ol>
         </section>
 
-        <div className="flex flex-col gap-3 border-t border-linea pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-tinta-3" role="status">
             {isSubmitted && Object.keys(errors).length > 0
               ? 'Hay campos por corregir. Están marcados en rojo.'

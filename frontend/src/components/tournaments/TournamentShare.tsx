@@ -8,6 +8,7 @@ import { ShareDonut } from '@/components/charts/ShareDonut'
 import { ShareLegend } from '@/components/charts/ShareLegend'
 import { useSliceSelection } from '@/components/charts/useSliceSelection'
 import { DeckArt } from '@/components/deck/DeckArt'
+import { cardClass } from '@/components/ui/Card'
 import { RankNumeral } from '@/components/deck/RankNumeral'
 import { formatPercent, plural } from '@/lib/labels'
 import { buildTournamentSlices } from '@/lib/share'
@@ -19,7 +20,7 @@ export function TournamentShare({ placements }: { placements: Placement[] }) {
   const total = placements.length
 
   return (
-    <section aria-labelledby="reparto">
+    <section aria-labelledby="reparto" className={`p-5 sm:p-6 ${cardClass}`}>
       <h2 id="reparto" className="text-xl">
         Reparto del top
       </h2>
@@ -74,7 +75,7 @@ export function TournamentShare({ placements }: { placements: Placement[] }) {
 function SliceDetail({ slice, total }: { slice: TournamentSlice; total: number }) {
   const archetype = slice.deck?.archetype ?? null
   return (
-    <article className="rounded-lg border border-linea bg-panel p-4">
+    <article className="rounded-lg bg-panel-2 p-4">
       <div className="flex items-center gap-3">
         {slice.deck && <DeckArt deck={slice.deck} size="md" />}
         <div className="min-w-0">

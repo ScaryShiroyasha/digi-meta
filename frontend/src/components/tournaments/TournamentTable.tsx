@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import type { TournamentListItem } from '@/api/types'
 import { DeckName } from '@/components/deck/DeckName'
 import { EditionTag } from '@/components/deck/EditionTag'
+import { cardClass } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/States'
 import { formatDay } from '@/lib/dates'
 import { FORMAT_LABELS, formatInt } from '@/lib/labels'
@@ -17,19 +18,19 @@ interface TournamentTableProps {
   stale?: boolean
 }
 
-const th = 'px-3 py-2.5 text-left text-xs font-medium text-tinta-3 first:pl-4 last:pr-4'
+const th = 'px-3 py-2.5 text-left text-xs font-semibold text-tinta-2 first:pl-4 last:pr-4'
 const td = 'px-3 py-3 align-middle first:pl-4 last:pr-4'
 
 export function TournamentTable({ tournaments, caption, stale = false }: TournamentTableProps) {
   return (
     <div
-      className={`overflow-hidden rounded-lg border border-linea bg-panel transition-opacity ${
+      className={`overflow-hidden transition-opacity ${cardClass} ${
         stale ? 'opacity-60' : ''
       }`}
     >
       <table className="w-full table-fixed text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="border-b border-linea">
+        <thead className="border-b border-linea bg-panel-2">
           <tr>
             <th scope="col" className={`${th} hidden w-32 sm:table-cell`}>
               Fecha
@@ -86,7 +87,7 @@ export function TournamentTable({ tournaments, caption, stale = false }: Tournam
 
 export function TournamentTableSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="rounded-lg border border-linea bg-panel" aria-busy aria-label="Cargando torneos">
+    <div className={cardClass} aria-busy aria-label="Cargando torneos">
       <div className="border-b border-linea px-4 py-3">
         <Skeleton className="h-3 w-40" />
       </div>

@@ -18,6 +18,7 @@ import {
   TournamentTable,
   TournamentTableSkeleton,
 } from '@/components/tournaments/TournamentTable'
+import { toolbarBoxClass } from '@/components/ui/Card'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
 import { EmptyState, ErrorState } from '@/components/ui/States'
@@ -44,7 +45,7 @@ export function TournamentsPage() {
       <div
         role="search"
         aria-label="Filtrar torneos"
-        className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+        className={`mb-6 grid grid-cols-2 gap-3 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] ${toolbarBoxClass}`}
       >
         {scope.ready ? (
           <EditionFilter released={scope.released} selected={scope.selected} />

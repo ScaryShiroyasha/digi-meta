@@ -7,7 +7,7 @@ import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from '
 import { CircleAlert } from 'lucide-react'
 
 export const controlClass =
-  'h-10 w-full rounded-md border border-linea-2 bg-noche px-3 text-sm text-tinta placeholder:text-tinta-3 transition-colors hover:border-tinta-3 focus-visible:border-tinta aria-[invalid=true]:border-peligro disabled:opacity-60'
+  'h-10 w-full rounded-md border border-linea-2 bg-noche px-3 text-sm text-tinta placeholder:text-tinta-3 transition-colors hover:border-tinta-3 focus-visible:border-acento aria-[invalid=true]:border-peligro disabled:opacity-60'
 
 interface FieldProps {
   label: string
@@ -22,7 +22,7 @@ interface FieldProps {
 export function Field({ label, htmlFor, hint, error, className = '', children }: FieldProps) {
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label htmlFor={htmlFor} className="text-sm font-medium text-tinta-2">
+      <label htmlFor={htmlFor} className="text-sm font-medium text-tinta">
         {label}
       </label>
       {children}

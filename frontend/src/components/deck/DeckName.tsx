@@ -25,7 +25,7 @@ interface DeckNameProps {
 const SIZES = {
   sm: { spine: 'h-4 w-1.5', art: 'xs', text: 'text-sm', gap: 'gap-2' },
   md: { spine: 'h-5 w-2', art: 'sm', text: 'text-base', gap: 'gap-2.5' },
-  lg: { spine: 'h-7 w-2.5', art: 'md', text: 'text-lg font-cond font-semibold', gap: 'gap-3' },
+  lg: { spine: 'h-7 w-2.5', art: 'md', text: 'text-base font-cond font-semibold sm:text-lg', gap: 'gap-3' },
 } as const
 
 export function DeckName({

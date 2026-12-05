@@ -27,7 +27,7 @@ export function Segmented<T extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className="relative cursor-pointer rounded-[4px] px-3 py-1.5 text-sm text-tinta-2 transition-colors hover:text-tinta has-[:checked]:bg-tinta has-[:checked]:text-noche has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-tinta has-[:focus-visible]:outline-offset-2"
+            className="relative cursor-pointer rounded-[4px] px-3 py-1.5 text-sm text-tinta-2 transition-colors hover:text-tinta has-[:checked]:bg-acento has-[:checked]:font-semibold has-[:checked]:text-noche has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-acento has-[:focus-visible]:outline-offset-2"
           >
             <input
               type="radio"

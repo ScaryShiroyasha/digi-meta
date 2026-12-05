@@ -26,7 +26,7 @@ import type { ChartPoint } from '@/lib/chart'
 import { formatPercent, plural } from '@/lib/labels'
 
 // Recharts dibuja SVG y no lee clases de Tailwind: usamos las variables CSS del tema.
-const INK = 'var(--color-tinta)'
+const INK = 'var(--color-acento)'
 const INK_3 = 'var(--color-tinta-3)'
 const GRID = 'var(--color-linea)'
 const AXIS = 'var(--color-linea-2)'

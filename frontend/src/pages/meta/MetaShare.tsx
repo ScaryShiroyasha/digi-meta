@@ -13,6 +13,7 @@ import { ShareDonut } from '@/components/charts/ShareDonut'
 import { ShareLegend } from '@/components/charts/ShareLegend'
 import { useSliceSelection } from '@/components/charts/useSliceSelection'
 import { DeckArt } from '@/components/deck/DeckArt'
+import { Card } from '@/components/ui/Card'
 import { compareMeta } from '@/lib/compare'
 import type { CompareRow } from '@/lib/compare'
 import { COLOR_LABELS, colorCategory, formatInt, formatPercent, formatPoints, plural } from '@/lib/labels'
@@ -41,16 +42,17 @@ export function ShareSection({ meta, previous, scopeText, search }: ShareSection
   const changes = previous ? compareMeta(previous.stats, meta) : []
 
   return (
-    <section aria-labelledby="participacion">
-      <h2 id="participacion" className="text-xl">
-        Participación en el top
-      </h2>
-      <p className="mt-2 max-w-prose text-sm text-tinta-2">
-        Qué parte de los {formatInt(meta.total_slots)} puestos de top ocupó cada mazo {scopeText}.
-        Pasa el mouse por un trozo, o por un mazo de la lista, para ver su detalle.
-      </p>
-
-      <div className="mt-6 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,17rem)]">
+    <Card
+      title="Participación en el top"
+      titleId="participacion"
+      description={
+        <>
+          Qué parte de los {formatInt(meta.total_slots)} puestos de top ocupó cada mazo {scopeText}.
+          Pasa el mouse por un trozo, o por un mazo de la lista, para ver su detalle.
+        </>
+      }
+    >
+      <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,17rem)]">
         <ShareDonut
           slices={slices}
           activeKey={selection.activeKey}
@@ -83,7 +85,7 @@ export function ShareSection({ meta, previous, scopeText, search }: ShareSection
           className="lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1"
         />
       </div>
-    </section>
+    </Card>
   )
 }
 
@@ -122,13 +124,15 @@ function SliceDetail({ slice, meta, previous, changes, isDefault, search }: Slic
     slice.kind === 'rogue' && previous ? meta.rogue.presence - previous.stats.rogue.presence : undefined
 
   return (
-    <article className="rounded-lg border border-linea bg-panel p-5 sm:p-6">
+    // @container: la ficha se acomoda a su propio ancho (no al de la pantalla).
+    // Angosta, la carta va arriba del nombre para que nombres largos no se salgan.
+    <article className="@container rounded-lg bg-panel-2 p-5 sm:p-6">
       {isDefault && (
         <p className="mb-4 text-xs text-tinta-3">
           El mazo con más presencia. Pasa el mouse por otro trozo para ver el suyo.
         </p>
       )}
-      <div className="flex gap-5">
+      <div className="flex flex-col gap-4 @md:flex-row @md:gap-5">
         {slice.deck ? (
           <DeckArt deck={slice.deck} size="lg" />
         ) : (
@@ -227,7 +231,7 @@ function ChangeValue({ delta, isNew }: { delta: number | undefined; isNew: boole
       <Icon aria-hidden className="size-3.5 text-tinta-2" />
       {formatPoints(delta)}
       {isNew && (
-        <span className="rounded-sm bg-tinta px-1.5 text-xs font-medium text-noche">nuevo</span>
+        <span className="rounded-sm bg-acento px-1.5 text-xs font-semibold text-noche">nuevo</span>
       )}
     </span>
   )

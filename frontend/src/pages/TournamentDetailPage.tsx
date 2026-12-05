@@ -8,6 +8,7 @@ import { queries } from '@/api/queries'
 import { ApiError } from '@/api/types'
 import { TopCut } from '@/components/tournaments/TopCut'
 import { TournamentShare } from '@/components/tournaments/TournamentShare'
+import { cardClass } from '@/components/ui/Card'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { formatLongDay } from '@/lib/dates'
 import { FORMAT_LABELS, formatInt } from '@/lib/labels'
@@ -47,7 +48,7 @@ export function TournamentDetailPage() {
               <time dateTime={tournament.data.date}>{formatLongDay(tournament.data.date)}</time>,{' '}
               {tournament.data.store.city}
             </p>
-            <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-linea bg-linea sm:grid-cols-4">
+            <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-linea bg-linea shadow-caja sm:grid-cols-4">
               {[
                 ['Edición', `${tournament.data.edition.code} ${tournament.data.edition.name}`],
                 ['Tipo de torneo', FORMAT_LABELS[tournament.data.format]],
@@ -64,12 +65,12 @@ export function TournamentDetailPage() {
 
           {/* Con top 4 la torta no aporta: la lista ya se lee de un vistazo. */}
           {tournament.data.top_size >= 8 && (
-            <div className="mb-12">
+            <div className="mb-8">
               <TournamentShare placements={tournament.data.placements} />
             </div>
           )}
 
-          <section aria-labelledby="top">
+          <section aria-labelledby="top" className={`px-5 pt-5 pb-1 sm:px-6 sm:pt-6 ${cardClass}`}>
             <h2 id="top" className="text-xl">
               Top {tournament.data.top_size}
             </h2>

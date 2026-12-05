@@ -3,8 +3,8 @@ export type Variant = 'primary' | 'secondary' | 'ghost'
 export type Size = 'sm' | 'md'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-tinta text-noche hover:bg-white disabled:bg-tinta-3',
-  secondary: 'border border-linea-2 text-tinta hover:border-tinta-3 hover:bg-panel-2',
+  primary: 'bg-acento font-semibold text-noche hover:bg-acento-2 disabled:bg-tinta-3',
+  secondary: 'border border-linea-2 bg-panel text-tinta hover:border-tinta-3 hover:bg-panel-2',
   ghost: 'text-tinta-2 hover:text-tinta hover:bg-panel-2',
 }
 

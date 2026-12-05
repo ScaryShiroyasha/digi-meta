@@ -13,6 +13,7 @@ import { RankNumeral } from '@/components/deck/RankNumeral'
 import { useEditionScope } from '@/components/filters/useEditionScope'
 import { TournamentCard, TournamentCardSkeleton } from '@/components/tournaments/TournamentCard'
 import { ButtonLink } from '@/components/ui/Button'
+import { cardClass } from '@/components/ui/Card'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States'
 import { FEW_TOURNAMENTS, compareMeta } from '@/lib/compare'
 import type { CompareRow } from '@/lib/compare'
@@ -79,7 +80,10 @@ function MetaLadder({ edition, upcoming }: { edition: Edition; upcoming: Edition
           </EmptyState>
         </div>
       ) : (
-        <ol className="mt-8 divide-y divide-linea border-y border-linea" aria-busy={meta.isPending}>
+        <ol
+          className={`mt-8 divide-y divide-linea px-4 sm:px-6 ${cardClass}`}
+          aria-busy={meta.isPending}
+        >
           {meta.isPending
             ? Array.from({ length: LADDER_SIZE }, (_, i) => (
                 <li key={i} className="flex items-center gap-4 py-4">
@@ -93,7 +97,7 @@ function MetaLadder({ edition, upcoming }: { edition: Edition; upcoming: Edition
                   key={row.archetype.id}
                   className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 py-3.5 sm:grid-cols-[auto_1fr_8rem_5rem]"
                 >
-                  <RankNumeral position={index + 1} size={index === 0 ? 'lg' : 'md'} className="w-11" />
+                  <RankNumeral position={index + 1} size={index === 0 ? 'lg' : 'md'} className="w-8 sm:w-11" />
                   <DeckName deck={{ archetype: row.archetype, rogue_name: '' }} size="lg" art />
                   <div className="col-span-2 col-start-2 sm:col-span-1 sm:col-start-3 sm:row-start-1">
                     <PresenceBar value={row.presence} max={max} />
@@ -146,10 +150,7 @@ function EditionChanges({ edition, previous }: { edition: Edition; previous: Edi
     .slice(0, 3)
 
   return (
-    <aside
-      aria-labelledby="cambios"
-      className="self-start rounded-lg border border-linea bg-panel p-5 sm:p-6"
-    >
+    <aside aria-labelledby="cambios" className={`self-start p-5 sm:p-6 ${cardClass}`}>
       <h2 id="cambios" className="text-xl">
         Qué cambió con {edition.code}
       </h2>
@@ -201,7 +202,7 @@ function ChangeList({ title, rows, empty }: { title: string; rows: CompareRow[];
               <span className="flex min-w-0 items-center gap-2">
                 <DeckName deck={{ archetype: row.archetype, rogue_name: '' }} size="sm" art />
                 {row.isNew && row.movement === 'entered' && (
-                  <span className="shrink-0 rounded-sm bg-tinta px-1.5 text-xs font-medium text-noche">
+                  <span className="shrink-0 rounded-sm bg-acento px-1.5 text-xs font-semibold text-noche">
                     nuevo
                   </span>
                 )}
@@ -253,7 +254,7 @@ function ReportInvite() {
   return (
     <section
       aria-labelledby="reportar"
-      className="flex flex-col gap-4 border-t border-linea pt-10 sm:flex-row sm:items-center sm:justify-between"
+      className={`flex flex-col gap-4 border-l-4 border-l-acento p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 ${cardClass}`}
     >
       <div className="max-w-xl">
         <h2 id="reportar" className="text-xl">
@@ -263,9 +264,7 @@ function ReportInvite() {
           Si tienes cuenta de reportero, sube el top. Se publica cuando un moderador lo aprueba.
         </p>
       </div>
-      <ButtonLink to="/reportar" variant="secondary">
-        Reportar un torneo
-      </ButtonLink>
+      <ButtonLink to="/reportar">Reportar un torneo</ButtonLink>
     </section>
   )
 }

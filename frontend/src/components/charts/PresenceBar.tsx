@@ -13,8 +13,8 @@ interface PresenceBarProps {
 export function PresenceBar({ value, max, className = '' }: PresenceBarProps) {
   const width = max > 0 ? Math.max(1.5, (value / max) * 100) : 0
   return (
-    <div aria-hidden className={`h-1.5 w-full rounded-full bg-linea/70 ${className}`}>
-      <div className="h-full rounded-full bg-tinta-2" style={{ width: `${width}%` }} />
+    <div aria-hidden className={`h-2 w-full rounded-full bg-linea ${className}`}>
+      <div className="h-full rounded-full bg-acento" style={{ width: `${width}%` }} />
     </div>
   )
 }

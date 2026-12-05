@@ -1,9 +1,17 @@
 /*
  * Sistema de diseño de Digi Meta.
  *
- * Principio central: el único color "con color" de la página es el de las
- * cartas. La interfaz (botones, links, bordes) es neutra, así que cuando algo
- * es rojo o azul siempre significa "rojo o azul del juego".
+ * Color: los 7 colores del juego sólo aparecen en lo que representa a un mazo
+ * (franjas, cartas, trozos de la torta). Fuera de eso hay UN acento (naranja)
+ * para lo interactivo y lo destacado: botones, navegación, selección, foco y
+ * barras de datos. Así, rojo o azul siempre significa "rojo o azul del juego".
+ *
+ * Contraste: los textos están calibrados con APCA (la métrica de contraste
+ * pensada también para texto claro sobre fondo oscuro), no sólo con la razón
+ * de WCAG 2, que en modo oscuro sobreestima el contraste:
+ *   tinta   ≈ Lc 99  → títulos y datos
+ *   tinta-2 ≈ Lc 77  → texto de lectura (mínimo APCA para cuerpo: Lc 75)
+ *   tinta-3 ≈ Lc 62  → etiquetas y metadatos cortos (Lc 60)
  *
  * Tailwind v4 lee los tokens de @theme y genera las clases: --color-panel
  * → bg-panel, text-panel, border-panel; --font-dot → font-dot; etc.
@@ -19,17 +27,23 @@
 @import '@fontsource-variable/doto/index.css';
 
 @theme {
-  /* Superficies: azul noche, de la más profunda a la más elevada. */
-  --color-noche: #10172a;
-  --color-panel: #172036;
-  --color-panel-2: #1f2a44;
-  --color-linea: #2c3856;
-  --color-linea-2: #3a4768;
+  /* Superficies: azul noche, de la más profunda a la más elevada. Como en el
+     modo oscuro de Material, lo que está "más arriba" es más claro: página →
+     caja (panel) → elemento dentro de una caja (panel-2). */
+  --color-noche: #080c18;
+  --color-panel: #131b2f;
+  --color-panel-2: #1c2640;
+  --color-linea: #2a3652;
+  --color-linea-2: #3d4c6d;
 
-  /* Tinta: texto principal, secundario y terciario (todos ≥ 4.5:1 sobre panel). */
-  --color-tinta: #e9edf5;
-  --color-tinta-2: #a3aec6;
-  --color-tinta-3: #7c88a4;
+  /* Tinta: texto principal, secundario y terciario (valores APCA arriba). */
+  --color-tinta: #f1f4f9;
+  --color-tinta-2: #cbd4e4;
+  --color-tinta-3: #aeb8ce;
+
+  /* Acento: interacción y destacados. Texto oscuro encima (Lc ≈ 61). */
+  --color-acento: #ff9a4d;
+  --color-acento-2: #ffb47a;
 
   /* Los 7 colores del juego. Negro y Blanco llevan un anillo para verse
      sobre fondos oscuros (ver ColorSpine). */
@@ -51,11 +65,12 @@
      Se usa SÓLO en el logo y en los números de posición del top. */
   --font-dot: 'Doto Variable', ui-monospace, monospace;
 
-  /* Escala tipográfica 1.25 (cuarta mayor) sobre 16 px. */
-  --text-xs: 0.8rem;
+  /* Escala tipográfica sobre 16 px. Los tamaños chicos no bajan de 13 px:
+     con texto claro sobre oscuro, la letra fina y chica pierde contraste. */
+  --text-xs: 0.8125rem;
   --text-xs--line-height: 1.4;
-  --text-sm: 0.875rem;
-  --text-sm--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
   --text-base: 1rem;
   --text-base--line-height: 1.55;
   --text-lg: 1.25rem;
@@ -70,6 +85,10 @@
   --radius-sm: 3px;
   --radius-md: 6px;
   --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  /* Sombra de las cajas: borde de luz arriba + sombra corta abajo. */
+  --shadow-caja: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 3px rgb(0 0 0 / 0.5);
 }
 
 @layer base {
@@ -101,13 +120,13 @@
 
   /* Foco visible SÓLO con teclado (focus-visible), nunca oculto. */
   :focus-visible {
-    outline: 2px solid var(--color-tinta);
+    outline: 2px solid var(--color-acento);
     outline-offset: 2px;
     border-radius: var(--radius-sm);
   }
 
   ::selection {
-    background: var(--color-tinta);
+    background: var(--color-acento);
     color: var(--color-noche);
   }
 
@@ -127,7 +146,8 @@
     transition: text-decoration-color 120ms ease;
   }
   .link:hover {
-    text-decoration-color: currentColor;
+    text-decoration-color: var(--color-acento);
+    text-decoration-thickness: 2px;
   }
 
   /* Esqueleto de carga: una pulsación suave, desactivada si el usuario
