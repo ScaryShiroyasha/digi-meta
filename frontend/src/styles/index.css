@@ -1,0 +1,176 @@
+/*
+ * Sistema de diseño de Digi Meta.
+ *
+ * Color: los 7 colores del juego sólo aparecen en lo que representa a un mazo
+ * (franjas, cartas, trozos de la torta). Fuera de eso hay UN acento (naranja)
+ * para lo interactivo y lo destacado: botones, navegación, selección, foco y
+ * barras de datos. Así, rojo o azul siempre significa "rojo o azul del juego".
+ *
+ * Contraste: los textos están calibrados con APCA (la métrica de contraste
+ * pensada también para texto claro sobre fondo oscuro), no sólo con la razón
+ * de WCAG 2, que en modo oscuro sobreestima el contraste:
+ *   tinta   ≈ Lc 99  → títulos y datos
+ *   tinta-2 ≈ Lc 77  → texto de lectura (mínimo APCA para cuerpo: Lc 75)
+ *   tinta-3 ≈ Lc 62  → etiquetas y metadatos cortos (Lc 60)
+ *
+ * Tailwind v4 lee los tokens de @theme y genera las clases: --color-panel
+ * → bg-panel, text-panel, border-panel; --font-dot → font-dot; etc.
+ */
+@import 'tailwindcss';
+
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-500.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-600.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-700.css';
+@import '@fontsource-variable/doto/index.css';
+
+@theme {
+  /* Superficies: azul noche, de la más profunda a la más elevada. Como en el
+     modo oscuro de Material, lo que está "más arriba" es más claro: página →
+     caja (panel) → elemento dentro de una caja (panel-2). */
+  --color-noche: #080c18;
+  --color-panel: #131b2f;
+  --color-panel-2: #1c2640;
+  --color-linea: #2a3652;
+  --color-linea-2: #3d4c6d;
+
+  /* Tinta: texto principal, secundario y terciario (valores APCA arriba). */
+  --color-tinta: #f1f4f9;
+  --color-tinta-2: #cbd4e4;
+  --color-tinta-3: #aeb8ce;
+
+  /* Acento: interacción y destacados. Texto oscuro encima (Lc ≈ 61). */
+  --color-acento: #ff9a4d;
+  --color-acento-2: #ffb47a;
+
+  /* Los 7 colores del juego. Negro y Blanco llevan un anillo para verse
+     sobre fondos oscuros (ver ColorSpine). */
+  --color-game-red: #e5484d;
+  --color-game-blue: #3d8bf2;
+  --color-game-yellow: #f2c230;
+  --color-game-green: #2ead6b;
+  --color-game-black: #05070d;
+  --color-game-purple: #a274ec;
+  --color-game-white: #f4f5f8;
+
+  /* Estados (sólo para mensajes de error/éxito, siempre con ícono + texto). */
+  --color-peligro: #ff7a7f;
+  --color-ok: #53c58a;
+
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-cond: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
+  /* Doto: tipografía de matriz de puntos, como la pantalla LCD de un V-Pet.
+     Se usa SÓLO en el logo y en los números de posición del top. */
+  --font-dot: 'Doto Variable', ui-monospace, monospace;
+
+  /* Escala tipográfica sobre 16 px. Los tamaños chicos no bajan de 13 px:
+     con texto claro sobre oscuro, la letra fina y chica pierde contraste. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.35;
+  --text-xl: 1.5625rem;
+  --text-xl--line-height: 1.2;
+  --text-2xl: 1.953rem;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 2.441rem;
+  --text-3xl--line-height: 1.08;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  /* Sombra de las cajas: borde de luz arriba + sombra corta abajo. */
+  --shadow-caja: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 3px rgb(0 0 0 / 0.5);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-noche);
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-cond);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Foco visible SÓLO con teclado (focus-visible), nunca oculto. */
+  :focus-visible {
+    outline: 2px solid var(--color-acento);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  ::selection {
+    background: var(--color-acento);
+    color: var(--color-noche);
+  }
+
+  /* Cifras de ancho fijo sólo donde se alinean en columna (tablas, ejes). */
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Link de texto: subrayado sutil que se refuerza al pasar el mouse. */
+  .link {
+    text-decoration-line: underline;
+    text-decoration-color: var(--color-linea-2);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    transition: text-decoration-color 120ms ease;
+  }
+  .link:hover {
+    text-decoration-color: var(--color-acento);
+    text-decoration-thickness: 2px;
+  }
+
+  /* Esqueleto de carga: una pulsación suave, desactivada si el usuario
+     pidió menos movimiento. */
+  .skeleton {
+    background: var(--color-panel-2);
+    border-radius: var(--radius-sm);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

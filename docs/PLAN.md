@@ -32,9 +32,9 @@ Lo que había en `Digi-web`:
 
 **Incluye:**
 
-1. **Público:** listado de torneos con filtros (fecha, formato, tienda, arquetipo) y detalle de cada torneo con su top.
-2. **Público:** dashboard de meta (presencia en top por arquetipo, victorias, distribución por color, tendencia mensual), con filtros.
-3. **Público:** página por arquetipo (historial, resultados recientes, listas).
+1. **Público:** listado de torneos con filtros (edición, tipo de torneo, tienda, arquetipo) y detalle de cada torneo con su top y el reparto por mazo.
+2. **Público:** dashboard de meta **por edición o por mes** (torta de participación en el top con la carta clave de cada mazo, presencia en top por arquetipo, victorias, distribución por color, evolución por edición), con filtros, y comparación entre dos ediciones: qué mazos entraron al meta, cuáles salieron, cuáles subieron y cuáles bajaron.
+3. **Público:** página por arquetipo (carta clave, historial por edición, resultados recientes, listas).
 4. **Reporteros con cuenta:** envían reportes de torneo (top 4, 8 o 16).
 5. **Moderación:** un admin aprueba los reportes antes de que cuenten (con el admin de Django, sin construir UI).
 
@@ -85,20 +85,25 @@ Secretos: SSM Parameter Store · Logs: CloudWatch · Infra completa en Terraform
 ```
 Store        name (único), city, is_active
 Color        name  (Red, Blue, Yellow, Green, Black, Purple, White)
-Archetype    name (único), slug, colors ↔ Color (M2M), is_active
-Tournament   store → Store, date, format, participants, reporter → User,
-             status (pending | approved | rejected), created_at, updated_at
+Edition      code (único, "BT-26"), name, slug, release_date
+Archetype    name (único), slug, colors ↔ Color (M2M), is_active,
+             key_card (opcional), image (opcional)
+Tournament   store → Store, edition → Edition, date, format, participants,
+             reporter → User, status (pending | approved | rejected),
+             created_at, updated_at
 Placement    tournament → Tournament, position, player_name,
              archetype → Archetype (nulo si es rogue), rogue_name,
              decklist_url, decklist_text
              único (tournament, position)
 ```
 
-**Formatos:** Store Tournament, Evo-Cup, Regional, Finals, Casual, Regulation Battle.
+**Tipos de torneo** (campo `format`): Store Tournament, Evo-Cup, Regional, Finals, Casual, Regulation Battle.
+
+**Ediciones:** el formato de juego lo define la última edición lanzada (BT-25, BT-26...). Ver [ADR 0003](decisiones/0003-ediciones-e-imagenes.md).
 
 > El detalle vigente del modelo (diagrama, reglas y colores) está en `docs/modelo-datos.md`.
 
-**Lectura de data engineer:** `Placement` es la tabla de hechos; `Store`, `Archetype`, `Color`, fecha y formato son dimensiones. Cada gráfico del dashboard es una agregación sobre `Placement` filtrada por dimensiones: un esquema estrella chiquito.
+**Lectura de data engineer:** `Placement` es la tabla de hechos; `Store`, `Edition`, `Archetype`, `Color`, fecha y tipo de torneo son dimensiones. Cada gráfico del dashboard es una agregación sobre `Placement` filtrada por dimensiones: un esquema estrella chiquito.
 
 **Reglas de validación (en el servidor, no sólo en el formulario):**
 
@@ -108,6 +113,7 @@ Placement    tournament → Tournament, position, player_name,
 - Colores: se guardan todos; la categoría se calcula (1 = Mono, 2 = Dual, 3 o más = Multicolor).
 - Si es rogue: `rogue_name` obligatorio y `archetype` vacío. Si no: al revés.
 - Fecha del torneo no futura.
+- La edición tiene que haber salido a más tardar el día del torneo.
 
 ---
 
@@ -115,12 +121,12 @@ Placement    tournament → Tournament, position, player_name,
 
 | Método | Ruta | Quién | Para qué |
 |---|---|---|---|
-| GET | `/api/tournaments/?format=&store=&archetype=&date_from=&date_to=` | Público | Listado paginado (sólo aprobados) |
+| GET | `/api/tournaments/?edition=&format=&store=&archetype=&date_from=&date_to=` | Público | Listado paginado (sólo aprobados), con la edición y el top 4 de cada torneo |
 | GET | `/api/tournaments/{id}/` | Público | Detalle con su top |
 | POST | `/api/tournaments/` | Reportero | Crea torneo + placements en una sola petición |
-| GET | `/api/stores/`, `/api/archetypes/` | Público | Catálogos (autocompletado) |
-| GET | `/api/stats/meta/?...` | Público | Presencia en top y victorias por arquetipo |
-| GET | `/api/stats/trend/?...` | Público | Presencia mensual por arquetipo |
+| GET | `/api/stores/`, `/api/archetypes/`, `/api/editions/` | Público | Catálogos (autocompletado); los arquetipos incluyen `key_card` e `image_url` |
+| GET | `/api/stats/meta/?edition=&...` | Público | Presencia en top y victorias por arquetipo |
+| GET | `/api/stats/trend/?...` | Público | Presencia por edición de cada arquetipo |
 | GET | `/api/stats/colors/?...` | Público | Distribución por color |
 | GET | `/api/archetypes/{slug}/stats/` | Público | Ficha del arquetipo |
 | GET | `/api/auth/csrf/` · POST `/api/auth/login/` · POST `/api/auth/logout/` · GET `/api/auth/me/` | — | Sesión |
@@ -134,7 +140,9 @@ Placement    tournament → Tournament, position, player_name,
 - **Presencia en top** de un arquetipo = puestos de top que ocupó ÷ total de puestos de top en el rango filtrado.
 - **Victorias** = cantidad de 1° lugares.
 - **Conversión a victoria** = victorias ÷ apariciones en top.
-- **Tendencia** = presencia en top por mes.
+- **Participación en el top (torta)** = presencia en top de cada mazo, en trozos que suman 100 %. Los que no están entre los 10 primeros o tienen menos de 2 % van en "Otros"; los rogue, aparte.
+- **Evolución** = presencia en top en cada edición.
+- **Cambios entre ediciones:** un mazo está "en el meta" con presencia ≥ 3 %; "entró" o "salió" si cruzó ese umbral entre dos ediciones; "subió" o "bajó" si sigue en el meta y cambió 2 puntos porcentuales o más (definiciones en la ADR 0003).
 - **Distribución por color** = presencia en top agregada por color (un deck bicolor cuenta para ambos colores; lo dejamos explícito en la UI).
 
 **Limitación honesta del dato:** sólo registramos el top, no a todos los participantes. Por eso **no** podemos calcular win rate real ni "meta share" del torneo completo, sólo del top cut. La UI debe decir "Presencia en top", no "Meta share". Saber explicar esto en una entrevista vale más que el gráfico.
@@ -160,7 +168,7 @@ Cada fase tiene: objetivo, qué construyes, qué conceptos aprendes, cuándo est
 
 - **Objetivo:** Django corriendo contra Postgres en Docker, con el modelo de datos y el admin funcionando.
 - **Construyes:**
-  - `docker-compose.yml` con Postgres; proyecto Django `config` con apps `catalog` (Store, Color, Archetype) y `tournaments` (Tournament, Placement).
+  - `docker-compose.yml` con Postgres; proyecto Django `config` con apps `catalog` (Store, Color, Archetype, Edition) y `tournaments` (Tournament, Placement).
   - Settings por variables de entorno (django-environ, `.env` fuera de git).
   - Modelos, migraciones y restricciones (`UniqueConstraint`, `CheckConstraint`).
   - Admin con inlines (editar el top dentro del torneo), filtros y búsqueda.
@@ -213,7 +221,7 @@ Cada fase tiene: objetivo, qué construyes, qué conceptos aprendes, cuándo est
 
 - **Objetivo:** el corazón del proyecto, y donde más luce tu perfil de datos.
 - **Construyes:**
-  - Endpoints `/api/stats/...` con agregaciones del ORM: `values()` + `annotate(Count, ...)`, `TruncMonth`, `Window` si hace falta.
+  - Endpoints `/api/stats/...` con agregaciones del ORM: `values()` + `annotate(Count, ...)` agrupando por edición, `Window` si hace falta.
   - Tests que verifiquen las cifras con datos controlados (sabes de antemano cuánto debe dar).
   - Índices en columnas de filtro (fecha, formato) y lectura de `EXPLAIN`.
   - Cache simple (cache de Django, unos minutos) para las consultas pesadas.
@@ -228,7 +236,7 @@ Cada fase tiene: objetivo, qué construyes, qué conceptos aprendes, cuándo est
 - **Construyes:**
   - Dockerfile multi-stage de producción (Gunicorn, usuario no root, `collectstatic`) y settings de prod (`DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, cookies `Secure`).
   - Cuenta AWS: MFA en root, usuario IAM administrador con MFA (no usar root), alarma de presupuesto el primer día.
-  - Terraform: VPC (subred pública para EC2, privadas para RDS, sin NAT), security groups, RDS, EC2 con rol IAM, ECR, S3 + CloudFront (OAC) con comportamiento `/api/*`, parámetros en SSM.
+  - Terraform: VPC (subred pública para EC2, privadas para RDS, sin NAT), security groups, RDS, EC2 con rol IAM, ECR, S3 + CloudFront (OAC) con comportamiento `/api/*`, bucket de media para las imágenes de carta clave (`django-storages`), parámetros en SSM.
   - Acceso al servidor con SSM Session Manager (sin puerto 22 abierto).
   - Primer deploy **manual**, entendiendo cada paso, antes de automatizarlo.
 - **Aprendes:** VPC, subredes y security groups; roles IAM vs usuarios; mínimo privilegio; cómo CloudFront enruta por path; manejo de secretos; el estado de Terraform.
@@ -274,7 +282,7 @@ Cada fase tiene: objetivo, qué construyes, qué conceptos aprendes, cuándo est
 
 ## 11. Ideas post-MVP
 
-- Parseo de decklists y vista con imágenes de cartas.
+- Parseo de decklists y vista de la lista con la imagen de cada carta.
 - Perfiles de jugadores.
 - Estadísticas precalculadas con tareas en segundo plano (Django Tasks o Celery) o vistas materializadas.
 - Migrar EC2 → ECS Fargate.
@@ -289,7 +297,7 @@ Cada fase tiene: objetivo, qué construyes, qué conceptos aprendes, cuándo est
 - [ ] Fase 1 — Modelos, admin y Postgres local
 - [ ] Fase 2 — API REST + tests + CI
 - [ ] Fase 3 — Auth, permisos y moderación
-- [ ] Fase 4 — Frontend conectado
+- [ ] Fase 4 — Frontend conectado (interfaz lista con datos de prueba en `feat/frontend-rediseno`, con ediciones y carta clave; falta conectarla, ver `docs/frontend-rediseno.md`)
 - [ ] Fase 5 — Dashboard
 - [ ] Fase 6 — Producción en AWS
 - [ ] Fase 7 — CD, observabilidad y pulido
