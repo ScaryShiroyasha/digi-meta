@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Archetype, Color, Store
+from .models import Archetype, Color, Store, Edition
 
 
 @admin.register(Store)
@@ -30,3 +30,8 @@ class ArchetypeAdmin(admin.ModelAdmin):
     search_fields = ["name"]
     prepopulated_fields = {"slug": ["name"]}  # llena el slug mientras escribes el nombre
     filter_horizontal = ["colors"]  # selector cómodo para la relación muchos a muchos
+
+@admin.register(Edition)
+class EditionAdmin(admin.ModelAdmin):
+    list_display = ["code", "name", "slug", "release_date"]
+    prepopulated_fields = {"slug": ["code"]}

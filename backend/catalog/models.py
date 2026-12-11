@@ -41,7 +41,6 @@ class Color(models.Model):
     name = models.CharField("nombre", max_length=20, unique=True)
 
     class Meta:
-        # Orden por id = el orden en que se cargan (Red, Blue, Yellow...).
         ordering = ["id"]
         verbose_name = "color"
         verbose_name_plural = "colores"
@@ -49,16 +48,28 @@ class Color(models.Model):
     def __str__(self):
         return self.name
 
+class Edition(models.Model):
+    code = models.CharField("código", max_length=20, unique=True)
+    name = models.CharField("nombre", max_length=100, unique=True)
+    slug = models.SlugField("slug", max_length=20, unique=True)
+    release_date = models.DateField("fecha de lanzamiento")
+    class Meta:
+        ordering = ["-release_date"]
+        verbose_name = "edición"
+        verbose_name_plural = "ediciones"
+
+    def __str__(self):
+        return f"{self.code} {self.name}"
+
+
+
 class Archetype(models.Model):
-    # unique=True basta aquí: los colores los cargamos nosotros
-    # (Paso 4) y siempre con el mismo formato.
     name = models.CharField("nombre", max_length=100, unique=True)
     slug = models.SlugField("slug", max_length=100, unique=True)
     colors = models.ManyToManyField(Color,verbose_name="colores", related_name="archetypes")
     is_active = models.BooleanField("activo", default=True)
 
     class Meta:
-        # Orden por id = el orden en que se cargan (Red, Blue, Yellow...).
         ordering = ["name"]
         verbose_name = "arquetipo"
         verbose_name_plural = "arquetipos"
