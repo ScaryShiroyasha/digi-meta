@@ -19,8 +19,8 @@ class PlacementInline(admin.TabularInline):
 
 @admin.register(Tournament)
 class TournamentAdmin(admin.ModelAdmin):
-    list_display = ["date", "store", "format", "participants", "status"]
-    list_filter = ["status", "format", "store"]
+    list_display = ["date", "store", "event_type", "participants", "status"]
+    list_filter = ["status", "event_type", "store"]
     date_hierarchy = "date"  # navegación por año y mes arriba del listado
     autocomplete_fields = ["store"]
     inlines = [PlacementInline]

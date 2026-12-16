@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
-from catalog.models import Archetype, Store
+from catalog.models import Archetype, Store, Edition
 
 
 class Tournament(models.Model):
@@ -12,7 +12,7 @@ class Tournament(models.Model):
     #     ni tildes, y no debería cambiar nunca;
     #   - la etiqueta que se muestra ("Evo-Cup"): esa sí puedes cambiarla
     #     cuando quieras sin tocar los datos.
-    class Format(models.TextChoices):
+    class EventType(models.TextChoices):
         STORE = "store", "Store Tournament"
         EVO_CUP = "evo_cup", "Evo-Cup"
         REGIONAL = "regional", "Regional"
@@ -54,12 +54,17 @@ class Tournament(models.Model):
     )
 
     date = models.DateField("fecha")
-    format = models.CharField("formato", max_length=20, choices=Format.choices)
+    event_type = models.CharField("formato", max_length=20, choices=EventType.choices)
     participants = models.PositiveIntegerField("participantes")
     status = models.CharField(
         "estado", max_length=10, choices=Status.choices, default=Status.PENDING
     )
-
+    edition = models.ForeignKey(
+        Edition,
+        on_delete=models.PROTECT,
+        related_name="tournaments",
+        verbose_name="edición"
+    )
     # auto_now_add: se llena solo al crear. auto_now: se actualiza en cada save().
     created_at = models.DateTimeField("creado", auto_now_add=True)
     updated_at = models.DateTimeField("actualizado", auto_now=True)
@@ -79,7 +84,7 @@ class Tournament(models.Model):
 
     def __str__(self):
         # get_format_display() devuelve la etiqueta ("Evo-Cup"), no el valor ("evo_cup").
-        return f"{self.store} · {self.date:%d-%m-%Y} · {self.get_format_display()}"
+        return f"{self.store} · {self.date:%d-%m-%Y} · {self.get_event_type_display()}"
 
     def clean(self):
         # clean() = validación en Python, antes de guardar. El admin la
