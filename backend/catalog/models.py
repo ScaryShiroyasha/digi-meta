@@ -61,7 +61,10 @@ class Edition(models.Model):
     def __str__(self):
         return f"{self.code} {self.name}"
 
-
+    @classmethod
+    def for_date(cls, day):
+        """La edición vigente en esa fecha: la última que ya había salido."""
+        return cls.objects.filter(release_date__lte=day).order_by("-release_date").first()
 
 class Archetype(models.Model):
     name = models.CharField("nombre", max_length=100, unique=True)

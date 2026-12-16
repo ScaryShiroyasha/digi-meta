@@ -1,4 +1,4 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 
 from .models import Placement, Tournament
 
@@ -25,6 +25,14 @@ class TournamentAdmin(admin.ModelAdmin):
     autocomplete_fields = ["store"]
     inlines = [PlacementInline]
     actions = ["approve"]
+
+
+    def save_model(self, request, obj, form, change):
+        # El admin llama a save_model para guardar. Lo extendemos:
+        # primero guarda como siempre (super), y después avisa si corresponde.
+        super().save_model(request, obj, form, change)
+        if obj.edition_warning:
+            self.message_user(request, obj.edition_warning, level=messages.WARNING)
 
     @admin.action(description="Aprobar torneos seleccionados")
     def approve(self, request, queryset):
