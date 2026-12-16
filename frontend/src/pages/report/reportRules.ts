@@ -9,14 +9,17 @@
  * Cada una devuelve `true` si el valor es válido o el mensaje de error,
  * que es justo lo que espera `validate` de react-hook-form.
  */
-import type { Edition, TournamentCreate, TournamentFormat } from '@/api/types'
-import { formatDay } from '@/lib/dates'
+import type { Edition, TournamentCreate, EventType } from '@/api/types'
+import { daysBetween, formatDay } from '@/lib/dates'
 
 export const TOP_SIZES = [4, 8, 16] as const
 export type TopSize = (typeof TOP_SIZES)[number]
 
 /** Mínimo de participantes: el mismo CheckConstraint del modelo Tournament. */
 export const MIN_PARTICIPANTS = 4
+
+/** Por ahora el sitio es de torneos chilenos: el reporte parte en Chile. */
+export const DEFAULT_COUNTRY_CODE = 'CL'
 
 export interface PlacementValues {
   position: number
@@ -30,10 +33,12 @@ export interface PlacementValues {
 
 export interface ReportFormValues {
   store: string
+  /** Código ISO del país. Por defecto, Chile. */
+  country: string
   date: string
   /** id de la edición como string (así lo entrega un <select>). */
   edition: string
-  format: TournamentFormat | ''
+  event_type: EventType | ''
   participants: string
   top_size: TopSize
   placements: PlacementValues[]
@@ -46,9 +51,10 @@ export function emptyPlacement(position: number): PlacementValues {
 export function defaultValues(): ReportFormValues {
   return {
     store: '',
+    country: DEFAULT_COUNTRY_CODE,
     date: '',
     edition: '',
-    format: '',
+    event_type: '',
     participants: '',
     top_size: 4,
     placements: [1, 2, 3, 4].map(emptyPlacement),
@@ -61,15 +67,43 @@ export function validateDate(date: string, today: string): true | string {
   return true
 }
 
-/** La edición tiene que existir y haber salido a más tardar el día del torneo. */
+/**
+ * Un torneo puede jugarse antes del lanzamiento de su edición (prereleases,
+ * producto atrasado), pero más de 90 días antes es casi seguro un error.
+ * Es el mismo EDITION_EARLY_LIMIT_DAYS de tournaments/models.py.
+ */
+export const EDITION_EARLY_LIMIT_DAYS = 90
+
+/** Cuántos días antes del lanzamiento de la edición se jugó el torneo (0 si fue después). */
+export function editionDaysEarly(edition: Edition, date: string): number {
+  return Math.max(daysBetween(date, edition.release_date), 0)
+}
+
+/**
+ * Regla de 3 niveles: OK, advertencia (1 a 90 días antes del lanzamiento)
+ * o error (más de 90 días antes). Esta función sólo devuelve el error;
+ * la advertencia la entrega editionWarning, porque no debe impedir el envío.
+ */
 export function validateEdition(editionId: string, date: string, editions: Edition[]): true | string {
   if (!editionId) return 'Elige la edición (el formato) que se jugó.'
   const edition = editions.find((e) => String(e.id) === editionId)
   if (!edition) return 'Esa edición no existe.'
-  if (date && edition.release_date > date) {
-    return `${edition.code} salió el ${formatDay(edition.release_date)}: no puede ser el formato de un torneo del ${formatDay(date)}.`
+  const days = date ? editionDaysEarly(edition, date) : 0
+  if (days > EDITION_EARLY_LIMIT_DAYS) {
+    return `${edition.code} sale el ${formatDay(edition.release_date)}, ${days} días después del torneo. ¿Elegiste la edición correcta?`
   }
   return true
+}
+
+/** Aviso que no bloquea el envío: el torneo se jugó poco antes del lanzamiento. */
+export function editionWarning(editionId: string, date: string, editions: Edition[]): string | null {
+  const edition = editions.find((e) => String(e.id) === editionId)
+  if (!edition || !date) return null
+  const days = editionDaysEarly(edition, date)
+  if (days > 0 && days <= EDITION_EARLY_LIMIT_DAYS) {
+    return `El torneo es ${days === 1 ? '1 día anterior' : `${days} días anterior`} al lanzamiento de ${edition.code} (${formatDay(edition.release_date)}). Si fue un prerelease o el producto se adelantó, está bien.`
+  }
+  return null
 }
 
 export function validateParticipants(value: string, topSize: TopSize): true | string {
@@ -107,9 +141,10 @@ export function validateDecklistUrl(url: string): true | string {
 export function toPayload(values: ReportFormValues): TournamentCreate {
   return {
     store: Number(values.store),
+    country: values.country,
     date: values.date,
     edition: Number(values.edition),
-    format: values.format as TournamentFormat,
+    event_type: values.event_type as EventType,
     participants: Number(values.participants),
     placements: values.placements.map((p) => ({
       position: p.position,

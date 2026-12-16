@@ -28,7 +28,7 @@ export function applyStatsFilters(tournaments: MockTournament[], filters: StatsF
     (t) =>
       t.status === 'approved' &&
       (!filters.edition || t.edition.slug === filters.edition) &&
-      (!filters.format || t.format === filters.format) &&
+      (!filters.event_type || t.event_type === filters.event_type) &&
       (!filters.store || t.store.id === filters.store) &&
       (!filters.date_from || t.date >= filters.date_from) &&
       (!filters.date_to || t.date <= filters.date_to),
@@ -36,8 +36,8 @@ export function applyStatsFilters(tournaments: MockTournament[], filters: StatsF
 }
 
 export function toListItem(t: MockTournament): TournamentListItem {
-  const { id, store, date, edition, format, participants, top_size, top4 } = t
-  return { id, store, date, edition, format, participants, top_size, top4 }
+  const { id, store, country, date, edition, event_type, participants, top_size, top4 } = t
+  return { id, store, country, date, edition, event_type, participants, top_size, top4 }
 }
 
 const ratio = (part: number, total: number) => (total === 0 ? 0 : part / total)

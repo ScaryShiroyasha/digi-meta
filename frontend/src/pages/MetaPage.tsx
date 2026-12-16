@@ -21,7 +21,7 @@ import { DeckName } from '@/components/deck/DeckName'
 import {
   ClearFilters,
   EditionFilter,
-  FormatFilter,
+  EventTypeFilter,
   MonthFilter,
   StoreFilter,
 } from '@/components/filters/Filters'
@@ -133,7 +133,7 @@ function MetaDashboard({ released, current, selected, upcoming }: DashboardProps
           />
         </div>
         <div className="w-48 max-w-full">
-          <FormatFilter />
+          <EventTypeFilter />
         </div>
         <div className="w-60 max-w-full">
           <StoreFilter />
@@ -215,7 +215,7 @@ function previousPeriodOf(
   month: string | undefined,
   previousEditionOfSelected: Edition | null,
 ): { label: string; filters: StatsFilters } | null {
-  const base = { format: filters.format, store: filters.store }
+  const base = { event_type: filters.event_type, store: filters.store }
   if (month) {
     const prev = previousMonth(month)
     const range = monthDateRange(prev)

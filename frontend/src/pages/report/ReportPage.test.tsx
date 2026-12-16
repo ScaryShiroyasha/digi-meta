@@ -49,6 +49,26 @@ describe('ReportPage', () => {
     expect(edition.selectedOptions[0].textContent).toBe('BT-24 Time Stranger')
   })
 
+  it('propone Chile como país', async () => {
+    renderPage()
+    await screen.findByRole('option', { name: 'Japón' })
+    const country = screen.getByLabelText('País') as HTMLSelectElement
+    expect(country.selectedOptions[0].textContent).toBe('Chile')
+  })
+
+  it('avisa, sin bloquear, si el torneo fue poco antes del lanzamiento de la edición', async () => {
+    const user = renderPage()
+    const edition = (await screen.findByLabelText('Edición')) as HTMLSelectElement
+    await screen.findByRole('option', { name: 'BT-27 Ignition of X' })
+
+    // BT-27 sale el 11 de diciembre: un torneo del 5 es 6 días anterior (prerelease).
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2026-12-05' } })
+    await user.selectOptions(edition, 'BT-27 Ignition of X')
+
+    expect(screen.getByText(/6 días anterior al lanzamiento de BT-27/)).toBeInTheDocument()
+    expect(screen.queryByText(/¿Elegiste la edición correcta\?/)).not.toBeInTheDocument()
+  })
+
   it('agrega o quita puestos al cambiar el tamaño del top', async () => {
     const user = renderPage()
     expect(await screen.findAllByLabelText('Es un deck rogue')).toHaveLength(4)

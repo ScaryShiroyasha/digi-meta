@@ -10,7 +10,7 @@ import {
   ArchetypeFilter,
   ClearFilters,
   EditionFilter,
-  FormatFilter,
+  EventTypeFilter,
   StoreFilter,
 } from '@/components/filters/Filters'
 import { useEditionScope } from '@/components/filters/useEditionScope'
@@ -52,7 +52,7 @@ export function TournamentsPage() {
         ) : (
           <div />
         )}
-        <FormatFilter />
+        <EventTypeFilter />
         <StoreFilter />
         <ArchetypeFilter />
         <ClearFilters keys={FILTER_KEYS} />

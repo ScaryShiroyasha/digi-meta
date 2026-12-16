@@ -21,13 +21,15 @@ import { cardClass } from '@/components/ui/Card'
 import { Field, FieldError, Input, Select } from '@/components/ui/Field'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
-import { todayISO } from '@/lib/dates'
+import { addDays, formatDay, todayISO } from '@/lib/dates'
 import { editionInForce, releasedEditions } from '@/lib/editions'
-import { FORMATS, FORMAT_LABELS } from '@/lib/labels'
+import { EVENT_TYPES, EVENT_TYPE_LABELS, REGIONS, REGION_LABELS } from '@/lib/labels'
 import {
+  EDITION_EARLY_LIMIT_DAYS,
   MIN_PARTICIPANTS,
   TOP_SIZES,
   defaultValues,
+  editionWarning,
   emptyPlacement,
   toPayload,
   validateDate,
@@ -42,9 +44,12 @@ export function ReportPage() {
   const today = todayISO()
   const stores = useQuery(queries.stores())
   const archetypes = useQuery(queries.archetypes())
+  const countries = useQuery(queries.countries())
   const editionsQuery = useQuery(queries.editions())
   const editions = editionsQuery.data ?? []
-  const released = releasedEditions(editions, today)
+  // Se puede elegir una edición que sale dentro de los próximos 90 días:
+  // un prerelease se juega antes del lanzamiento oficial.
+  const selectableEditions = releasedEditions(editions, addDays(today, EDITION_EARLY_LIMIT_DAYS))
 
   const {
     register,
@@ -62,6 +67,8 @@ export function ReportPage() {
   // useWatch re-renderiza sólo cuando cambian estos valores.
   const topSize = useWatch({ control, name: 'top_size' })
   const placements = useWatch({ control, name: 'placements' })
+  const [editionValue, dateValue] = useWatch({ control, name: ['edition', 'date'] })
+  const editionNotice = editionWarning(editionValue, dateValue, editions)
 
   // TODO(Fase 4): cuando exista la API, mapear los errores 400 del serializer
   // a cada campo con setError() (ver docs/frontend-rediseno.md).
@@ -142,6 +149,44 @@ export function ReportPage() {
               </Select>
             </Field>
 
+            <Field
+              label="País"
+              htmlFor="country"
+              hint="Dónde se jugó. La región se deduce del país."
+              error={errors.country?.message}
+            >
+              {/*
+               * El select se registra recién cuando llegan los países: así
+               * react-hook-form puede marcar Chile, que viene en los valores
+               * iniciales. Si se registrara antes, Chile todavía no sería una opción.
+               */}
+              {countries.data ? (
+                <Select
+                  id="country"
+                  aria-invalid={!!errors.country}
+                  aria-describedby={errors.country ? 'country-error' : 'country-hint'}
+                  {...register('country', { required: 'Elige el país donde se jugó.' })}
+                >
+                  {REGIONS.map((region) => {
+                    const inRegion = countries.data.filter((c) => c.region === region)
+                    return inRegion.length === 0 ? null : (
+                      <optgroup key={region} label={REGION_LABELS[region]}>
+                        {inRegion.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  })}
+                </Select>
+              ) : (
+                <Select id="country" disabled aria-describedby="country-hint">
+                  <option>{countries.isError ? 'No se pudieron cargar los países' : 'Cargando países…'}</option>
+                </Select>
+              )}
+            </Field>
+
             <Field label="Fecha" htmlFor="date" error={errors.date?.message}>
               <Input
                 id="date"
@@ -160,6 +205,7 @@ export function ReportPage() {
               label="Edición"
               htmlFor="edition"
               hint="El formato que se jugó. Se propone según la fecha."
+              warning={editionNotice}
               error={errors.edition?.message}
             >
               <Select
@@ -172,25 +218,26 @@ export function ReportPage() {
                 })}
               >
                 <option value="">Elige una edición</option>
-                {[...released].reverse().map((e) => (
+                {[...selectableEditions].reverse().map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.code} {e.name}
+                    {e.release_date > today ? ` (sale el ${formatDay(e.release_date)})` : ''}
                   </option>
                 ))}
               </Select>
             </Field>
 
-            <Field label="Tipo de torneo" htmlFor="format" error={errors.format?.message}>
+            <Field label="Tipo de torneo" htmlFor="event_type" error={errors.event_type?.message}>
               <Select
-                id="format"
-                aria-invalid={!!errors.format}
-                aria-describedby={errors.format ? 'format-error' : undefined}
-                {...register('format', { required: 'Elige el tipo de torneo.' })}
+                id="event_type"
+                aria-invalid={!!errors.event_type}
+                aria-describedby={errors.event_type ? 'event_type-error' : undefined}
+                {...register('event_type', { required: 'Elige el tipo de torneo.' })}
               >
                 <option value="">Elige un tipo</option>
-                {FORMATS.map((f) => (
+                {EVENT_TYPES.map((f) => (
                   <option key={f} value={f}>
-                    {FORMAT_LABELS[f]}
+                    {EVENT_TYPE_LABELS[f]}
                   </option>
                 ))}
               </Select>

@@ -1,6 +1,6 @@
 /**
  * Filtros que leen y escriben la URL. Cada control cambia un parámetro
- * (?formato=, ?tienda=...) y la página vuelve a pedir datos porque cambia
+ * (?tipo=, ?tienda=...) y la página vuelve a pedir datos porque cambia
  * la queryKey. No hay estado duplicado: la URL es la única fuente de verdad.
  */
 import { useQuery } from '@tanstack/react-query'
@@ -15,7 +15,7 @@ import { Select } from '@/components/ui/Field'
 import { formatMonthYear } from '@/lib/dates'
 import { ALL_EDITIONS } from '@/lib/editions'
 import { countActive, withParam } from '@/lib/filters'
-import { FORMATS, FORMAT_LABELS } from '@/lib/labels'
+import { EVENT_TYPES, EVENT_TYPE_LABELS } from '@/lib/labels'
 
 /** Hook pequeño: lee un parámetro y devuelve una función para cambiarlo. */
 function useParam(key: string) {
@@ -117,17 +117,17 @@ function capitalize(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-/** Tipo de torneo (Store Tournament, Evo-Cup...). En la API se llama `format`. */
-export function FormatFilter() {
+/** Tipo de torneo (Store Tournament, Evo-Cup...). En la API se llama `event_type`. */
+export function EventTypeFilter() {
   const id = useId()
   const [value, setValue] = useParam('tipo')
   return (
     <LabeledControl label="Tipo de torneo" id={id}>
       <Select id={id} value={value} onChange={(e) => setValue(e.target.value || undefined)}>
         <option value="">Todos</option>
-        {FORMATS.map((f) => (
+        {EVENT_TYPES.map((f) => (
           <option key={f} value={f}>
-            {FORMAT_LABELS[f]}
+            {EVENT_TYPE_LABELS[f]}
           </option>
         ))}
       </Select>

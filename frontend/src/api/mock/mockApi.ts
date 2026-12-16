@@ -15,7 +15,7 @@ import { ApiError } from '../types'
 import type { Api, EditionPoint, TournamentFilters } from '../types'
 import { generateTournaments } from './generate'
 import type { MockTournament } from './generate'
-import { ARCHETYPES, EDITIONS, STORES, toPublicArchetype } from './seed'
+import { ARCHETYPES, COUNTRIES, EDITIONS, STORES, toPublicArchetype } from './seed'
 import {
   applyStatsFilters,
   computeArchetypeStats,
@@ -86,6 +86,8 @@ export function createMockApi(tournaments: MockTournament[], today = todayISO())
       if (!store) throw new ApiError(400, 'La tienda no existe.')
       const edition = EDITIONS.find((e) => e.id === body.edition)
       if (!edition) throw new ApiError(400, 'La edición no existe.')
+      const country = COUNTRIES.find((c) => c.code === body.country)
+      if (!country) throw new ApiError(400, 'El país no existe.')
       const id = Math.max(0, ...db.map((t) => t.id)) + 1
       const placements = body.placements.map((p) => ({
         ...p,
@@ -94,9 +96,10 @@ export function createMockApi(tournaments: MockTournament[], today = todayISO())
       db.push({
         id,
         store,
+        country,
         date: body.date,
         edition,
-        format: body.format,
+        event_type: body.event_type,
         participants: body.participants,
         top_size: placements.length,
         top4: placements.slice(0, 4),
@@ -112,6 +115,10 @@ export function createMockApi(tournaments: MockTournament[], today = todayISO())
 
     async listArchetypes() {
       return delay([...publicArchetypes].sort((a, b) => a.name.localeCompare(b.name)))
+    },
+
+    async listCountries() {
+      return delay([...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'es')))
     },
 
     async listEditions() {

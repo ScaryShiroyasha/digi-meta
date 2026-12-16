@@ -13,8 +13,8 @@
 /** Los 7 colores del juego. El valor es el que guarda la tabla Color. */
 export type ColorName = 'Red' | 'Blue' | 'Yellow' | 'Green' | 'Black' | 'Purple' | 'White'
 
-/** Valores de Tournament.Format en Django (lo que se guarda en la BD). */
-export type TournamentFormat =
+/** Valores de Tournament.EventType en Django (lo que se guarda en la BD). */
+export type EventType =
   | 'store'
   | 'evo_cup'
   | 'regional'
@@ -23,6 +23,18 @@ export type TournamentFormat =
   | 'regulation_battle'
 
 export type TournamentStatus = 'pending' | 'approved' | 'rejected'
+
+/** Valores de Country.Region en Django. La región sale del país: no se elige aparte. */
+export type Region = 'south_america' | 'north_america' | 'europe' | 'asia' | 'oceania' | 'africa'
+
+/** País donde se jugó un torneo (ADR 0004: el país va en el torneo, no en la tienda). */
+export interface Country {
+  id: number
+  /** Código ISO 3166-1 de 2 letras: "CL", "JP". La API lo usa para identificar el país. */
+  code: string
+  name: string
+  region: Region
+}
 
 export interface Store {
   id: number
@@ -74,12 +86,14 @@ export interface Placement extends DeckRef {
 export interface TournamentListItem {
   id: number
   store: Store
+  /** Dónde se jugó. Bandai, por ejemplo, organiza eventos en varios países. */
+  country: Country
   /** Fecha ISO, "AAAA-MM-DD". */
   date: string
   /** Edición vigente cuando se jugó (el formato de juego). */
   edition: Edition
   /** Tipo de evento (Store Tournament, Evo-Cup...). */
-  format: TournamentFormat
+  event_type: EventType
   participants: number
   /** Cantidad de puestos reportados: 4, 8 o 16. */
   top_size: number
@@ -103,7 +117,7 @@ export interface Paginated<T> {
 export interface TournamentFilters {
   /** Slug de la edición ("bt-26"). */
   edition?: string
-  format?: TournamentFormat
+  event_type?: EventType
   store?: number
   /** Slug del arquetipo. */
   archetype?: string
@@ -116,7 +130,7 @@ export interface TournamentFilters {
 export interface StatsFilters {
   /** Slug de la edición. Sin edición = todas. */
   edition?: string
-  format?: TournamentFormat
+  event_type?: EventType
   store?: number
   date_from?: string
   date_to?: string
@@ -211,10 +225,15 @@ export interface ArchetypeStats {
 /** Cuerpo del POST /api/tournaments/ (torneo + top en una sola petición). */
 export interface TournamentCreate {
   store: number
+  /**
+   * Código ISO del país ("CL"), no su id: así el formulario puede proponer
+   * Chile sin conocer los ids de la BD (en DRF, SlugRelatedField con slug_field="code").
+   */
+  country: string
   date: string
   /** id de la edición. */
   edition: number
-  format: TournamentFormat
+  event_type: EventType
   participants: number
   placements: {
     position: number
@@ -243,6 +262,7 @@ export interface Api {
   createTournament(body: TournamentCreate): Promise<TournamentCreated>
   listStores(): Promise<Store[]>
   listArchetypes(): Promise<Archetype[]>
+  listCountries(): Promise<Country[]>
   /** Todas las ediciones, incluida la próxima si ya está anunciada. */
   listEditions(): Promise<Edition[]>
   getMetaStats(filters: StatsFilters): Promise<MetaStats>

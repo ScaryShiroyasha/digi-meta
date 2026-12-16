@@ -11,7 +11,7 @@ import { TournamentShare } from '@/components/tournaments/TournamentShare'
 import { cardClass } from '@/components/ui/Card'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { formatLongDay } from '@/lib/dates'
-import { FORMAT_LABELS, formatInt } from '@/lib/labels'
+import { EVENT_TYPE_LABELS, formatInt } from '@/lib/labels'
 
 export function TournamentDetailPage() {
   const { id } = useParams()
@@ -46,12 +46,12 @@ export function TournamentDetailPage() {
             <h1 className="text-2xl sm:text-3xl">{tournament.data.store.name}</h1>
             <p className="mt-2 text-tinta-2 first-letter:uppercase">
               <time dateTime={tournament.data.date}>{formatLongDay(tournament.data.date)}</time>,{' '}
-              {tournament.data.store.city}
+              {tournament.data.store.city}, {tournament.data.country.name}
             </p>
             <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-linea bg-linea shadow-caja sm:grid-cols-4">
               {[
                 ['Edición', `${tournament.data.edition.code} ${tournament.data.edition.name}`],
-                ['Tipo de torneo', FORMAT_LABELS[tournament.data.format]],
+                ['Tipo de torneo', EVENT_TYPE_LABELS[tournament.data.event_type]],
                 ['Jugadores', formatInt(tournament.data.participants)],
                 ['Top', `Top ${tournament.data.top_size}`],
               ].map(([label, value]) => (

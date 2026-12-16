@@ -4,7 +4,7 @@ import { readStatsFilters, readTournamentFilters, withParam } from './filters'
 describe('readStatsFilters', () => {
   it('usa la edición ya resuelta y traduce los nombres de la URL a los de la API', () => {
     const filters = readStatsFilters(new URLSearchParams('tipo=evo_cup&tienda=2'), 'bt-26')
-    expect(filters).toEqual({ edition: 'bt-26', format: 'evo_cup', store: 2 })
+    expect(filters).toEqual({ edition: 'bt-26', event_type: 'evo_cup', store: 2 })
   })
 
   it('sin edición (todas) no filtra por edición', () => {
@@ -13,7 +13,7 @@ describe('readStatsFilters', () => {
 
   it('ignora valores inválidos en vez de romper la página', () => {
     const filters = readStatsFilters(new URLSearchParams('tipo=pokemon&tienda=-3'), 'bt-26')
-    expect(filters.format).toBeUndefined()
+    expect(filters.event_type).toBeUndefined()
     expect(filters.store).toBeUndefined()
   })
 })

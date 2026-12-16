@@ -10,7 +10,7 @@ import { RankNumeral } from '@/components/deck/RankNumeral'
 import { cardClass } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/States'
 import { formatDay } from '@/lib/dates'
-import { FORMAT_LABELS, plural } from '@/lib/labels'
+import { EVENT_TYPE_LABELS, plural } from '@/lib/labels'
 
 export function TournamentCard({ tournament: t }: { tournament: TournamentListItem }) {
   return (
@@ -23,7 +23,7 @@ export function TournamentCard({ tournament: t }: { tournament: TournamentListIt
             </Link>
           </h3>
           <p className="mt-0.5 truncate text-xs text-tinta-3">
-            <time dateTime={t.date}>{formatDay(t.date)}</time>, {FORMAT_LABELS[t.format]},{' '}
+            <time dateTime={t.date}>{formatDay(t.date)}</time>, {EVENT_TYPE_LABELS[t.event_type]},{' '}
             {plural(t.participants, 'jugador', 'jugadores')}
           </p>
         </div>

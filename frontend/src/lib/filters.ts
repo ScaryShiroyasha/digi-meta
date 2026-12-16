@@ -6,11 +6,11 @@
  * del navegador funciona como el usuario espera.
  *
  * Los nombres en la URL van en español (los ve el usuario); al pedirle
- * datos a la API se traducen a los nombres de la API (format, store...).
+ * datos a la API se traducen a los nombres de la API (event_type, store...).
  */
 import type { StatsFilters, TournamentFilters } from '@/api/types'
 import { ALL_EDITIONS } from './editions'
-import { isFormat } from './labels'
+import { isEventType } from './labels'
 import { monthDateRange } from './months'
 
 function readPositiveInt(value: string | null): number | undefined {
@@ -29,11 +29,11 @@ export function readStatsFilters(
   edition: string | undefined,
   month?: string,
 ): StatsFilters {
-  const format = params.get('tipo')
+  const eventType = params.get('tipo')
   const range = month ? monthDateRange(month) : undefined
   return {
     edition,
-    format: isFormat(format) ? format : undefined,
+    event_type: isEventType(eventType) ? eventType : undefined,
     store: readPositiveInt(params.get('tienda')),
     date_from: range?.from,
     date_to: range?.to,
@@ -42,11 +42,11 @@ export function readStatsFilters(
 
 /** URL del listado → filtros de /api/tournaments/ (sin edición = todas). */
 export function readTournamentFilters(params: URLSearchParams): TournamentFilters {
-  const format = params.get('tipo')
+  const eventType = params.get('tipo')
   const edition = params.get('edicion')
   return {
     edition: edition && edition !== ALL_EDITIONS ? edition : undefined,
-    format: isFormat(format) ? format : undefined,
+    event_type: isEventType(eventType) ? eventType : undefined,
     store: readPositiveInt(params.get('tienda')),
     archetype: params.get('arquetipo') || undefined,
     page: readPositiveInt(params.get('pagina')),

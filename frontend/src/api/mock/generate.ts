@@ -7,9 +7,10 @@
  */
 import { addDays, daysBetween } from '@/lib/dates'
 import { editionInForce, sortByRelease } from '@/lib/editions'
-import type { Placement, TournamentDetail, TournamentFormat, TournamentStatus } from '../types'
+import type { Placement, TournamentDetail, EventType, TournamentStatus } from '../types'
 import {
   ARCHETYPES,
+  CHILE,
   EDITIONS,
   PLAYER_NAMES,
   ROGUE_NAMES,
@@ -50,7 +51,7 @@ export function createRandom(seed: number) {
   return { next, int, weighted }
 }
 
-const FORMAT_WEIGHTS: [TournamentFormat, number][] = [
+const EVENT_TYPE_WEIGHTS: [EventType, number][] = [
   ['store', 55],
   ['evo_cup', 14],
   ['regulation_battle', 11],
@@ -59,7 +60,7 @@ const FORMAT_WEIGHTS: [TournamentFormat, number][] = [
   ['finals', 3],
 ]
 
-const PARTICIPANTS: Record<TournamentFormat, [number, number]> = {
+const PARTICIPANTS: Record<EventType, [number, number]> = {
   store: [8, 28],
   evo_cup: [16, 44],
   regulation_battle: [8, 24],
@@ -69,9 +70,9 @@ const PARTICIPANTS: Record<TournamentFormat, [number, number]> = {
 }
 
 /** Tamaño del top según participantes: 4, 8 o 16, nunca mayor que los participantes. */
-function topSizeFor(format: TournamentFormat, participants: number): number {
-  if ((format === 'regional' || format === 'finals') && participants >= 32) return 16
-  if (participants >= 16 && format !== 'casual') return 8
+function topSizeFor(eventType: EventType, participants: number): number {
+  if ((eventType === 'regional' || eventType === 'finals') && participants >= 32) return 16
+  if (participants >= 16 && eventType !== 'casual') return 8
   return 4
 }
 
@@ -107,10 +108,10 @@ export function generateTournaments({
     const editionIndex = editionOrder.findIndex((e) => e.id === edition.id)
 
     const store = random.weighted(STORES, (s) => STORE_WEIGHTS[s.id])
-    const format = random.weighted(FORMAT_WEIGHTS, ([, w]) => w)[0]
-    const [minP, maxP] = PARTICIPANTS[format]
+    const eventType = random.weighted(EVENT_TYPE_WEIGHTS, ([, w]) => w)[0]
+    const [minP, maxP] = PARTICIPANTS[eventType]
     const participants = random.int(minP, maxP)
-    const topSize = topSizeFor(format, participants)
+    const topSize = topSizeFor(eventType, participants)
 
     const placements: Placement[] = []
     for (let position = 1; position <= topSize; position++) {
@@ -138,9 +139,11 @@ export function generateTournaments({
     tournaments.push({
       id: id++,
       store,
+      // Todas las tiendas de la demo son chilenas.
+      country: CHILE,
       date,
       edition,
-      format,
+      event_type: eventType,
       participants,
       top_size: topSize,
       top4: placements.slice(0, 4),

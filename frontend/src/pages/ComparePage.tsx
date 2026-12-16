@@ -13,7 +13,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import { queries } from '@/api/queries'
 import type { Edition, MetaStats } from '@/api/types'
 import { DeckName } from '@/components/deck/DeckName'
-import { ClearFilters, FormatFilter, StoreFilter } from '@/components/filters/Filters'
+import { ClearFilters, EventTypeFilter, StoreFilter } from '@/components/filters/Filters'
 import { useEditionScope } from '@/components/filters/useEditionScope'
 import { cardClass, toolbarClass } from '@/components/ui/Card'
 import { Select } from '@/components/ui/Field'
@@ -103,7 +103,7 @@ function Comparison({
         <ArrowRight aria-hidden className="mb-3 hidden size-4 text-tinta-3 sm:block" />
         <EditionSelect param="hasta" label="Hasta" value={after} released={released} />
         <div className="w-48 max-w-full">
-          <FormatFilter />
+          <EventTypeFilter />
         </div>
         <div className="w-60 max-w-full">
           <StoreFilter />

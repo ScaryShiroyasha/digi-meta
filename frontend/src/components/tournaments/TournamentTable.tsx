@@ -9,7 +9,7 @@ import { EditionTag } from '@/components/deck/EditionTag'
 import { cardClass } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/States'
 import { formatDay } from '@/lib/dates'
-import { FORMAT_LABELS, formatInt } from '@/lib/labels'
+import { EVENT_TYPE_LABELS, formatInt } from '@/lib/labels'
 
 interface TournamentTableProps {
   tournaments: TournamentListItem[]
@@ -64,7 +64,7 @@ export function TournamentTable({ tournaments, caption, stale = false }: Tournam
                     <time dateTime={t.date}>{formatDay(t.date)}</time>,{' '}
                   </span>
                   <span className="lg:hidden">{t.edition.code}, </span>
-                  {FORMAT_LABELS[t.format]}, top {t.top_size}
+                  {EVENT_TYPE_LABELS[t.event_type]}, top {t.top_size}
                   <span className="md:hidden">, {formatInt(t.participants)} jugadores</span>
                 </p>
               </td>

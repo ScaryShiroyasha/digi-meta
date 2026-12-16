@@ -16,7 +16,7 @@ import { RankNumeral } from '@/components/deck/RankNumeral'
 import {
   ClearFilters,
   EditionFilter,
-  FormatFilter,
+  EventTypeFilter,
   MonthFilter,
   StoreFilter,
 } from '@/components/filters/Filters'
@@ -27,7 +27,7 @@ import { editionChartPoints, niceMax } from '@/lib/chart'
 import { formatDay, formatMonthYear, todayISO } from '@/lib/dates'
 import { readStatsFilters } from '@/lib/filters'
 import { isMonth, monthsOf } from '@/lib/months'
-import { COLOR_LABELS, FORMAT_LABELS, colorCategory, formatInt, formatPercent } from '@/lib/labels'
+import { COLOR_LABELS, EVENT_TYPE_LABELS, colorCategory, formatInt, formatPercent } from '@/lib/labels'
 
 export default function ArchetypePage() {
   const scope = useEditionScope('current')
@@ -106,7 +106,7 @@ function ArchetypeView({
               />
             </div>
             <div className="w-48 max-w-full">
-              <FormatFilter />
+              <EventTypeFilter />
             </div>
             <div className="w-60 max-w-full">
               <StoreFilter />
@@ -215,7 +215,7 @@ function ArchetypeBody({
                   </Link>
                   <p className="truncate text-sm text-tinta-3">
                     <time dateTime={result.tournament.date}>{formatDay(result.tournament.date)}</time>,{' '}
-                    {FORMAT_LABELS[result.tournament.format]}, top {result.tournament.top_size}
+                    {EVENT_TYPE_LABELS[result.tournament.event_type]}, top {result.tournament.top_size}
                     {result.player_name && `, ${result.player_name}`}
                   </p>
                 </div>

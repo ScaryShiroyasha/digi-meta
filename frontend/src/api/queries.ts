@@ -46,6 +46,13 @@ export const queries = {
       staleTime: CATALOG_STALE_MS,
     }),
 
+  countries: () =>
+    queryOptions({
+      queryKey: ['countries'],
+      queryFn: () => api.listCountries(),
+      staleTime: CATALOG_STALE_MS,
+    }),
+
   editions: () =>
     queryOptions({
       queryKey: ['editions'],

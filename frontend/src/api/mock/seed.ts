@@ -4,7 +4,35 @@
  * Las tiendas son inventadas. Los nombres y colores de los arquetipos son
  * ilustrativos: los datos reales los vas a cargar tú desde el admin de Django.
  */
-import type { Archetype, ColorName, Edition, Store } from '../types'
+import type { Archetype, ColorName, Country, Edition, Store } from '../types'
+
+/**
+ * Los mismos países que carga la migración de datos del backend (código ISO,
+ * nombre y región). Por ahora todos los torneos de la demo son de Chile.
+ */
+export const COUNTRIES: Country[] = [
+  { id: 1, code: 'CL', name: 'Chile', region: 'south_america' },
+  { id: 2, code: 'AR', name: 'Argentina', region: 'south_america' },
+  { id: 3, code: 'BR', name: 'Brasil', region: 'south_america' },
+  { id: 4, code: 'PE', name: 'Perú', region: 'south_america' },
+  { id: 5, code: 'CO', name: 'Colombia', region: 'south_america' },
+  { id: 6, code: 'MX', name: 'México', region: 'north_america' },
+  { id: 7, code: 'US', name: 'Estados Unidos', region: 'north_america' },
+  { id: 8, code: 'CA', name: 'Canadá', region: 'north_america' },
+  { id: 9, code: 'ES', name: 'España', region: 'europe' },
+  { id: 10, code: 'FR', name: 'Francia', region: 'europe' },
+  { id: 11, code: 'DE', name: 'Alemania', region: 'europe' },
+  { id: 12, code: 'IT', name: 'Italia', region: 'europe' },
+  { id: 13, code: 'GB', name: 'Reino Unido', region: 'europe' },
+  { id: 14, code: 'JP', name: 'Japón', region: 'asia' },
+  { id: 15, code: 'CN', name: 'China', region: 'asia' },
+  { id: 16, code: 'KR', name: 'Corea del Sur', region: 'asia' },
+  { id: 17, code: 'SG', name: 'Singapur', region: 'asia' },
+  { id: 18, code: 'PH', name: 'Filipinas', region: 'asia' },
+  { id: 19, code: 'AU', name: 'Australia', region: 'oceania' },
+]
+
+export const CHILE = COUNTRIES[0]
 
 export const STORES: Store[] = [
   { id: 1, name: 'La Guarida TCG', city: 'Santiago' },

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   defaultValues,
+  editionDaysEarly,
+  editionWarning,
   emptyPlacement,
   toPayload,
   validateDate,
@@ -25,9 +27,31 @@ describe('validateEdition', () => {
     expect(validateEdition('', '2026-10-01', [BT26])).toMatch(/Elige la edición/)
   })
 
-  it('no puede ser una edición que salió después del torneo', () => {
-    expect(validateEdition('3', '2026-08-30', [BT26])).toMatch(/BT-26 salió el 4 sept? 2026/)
+  it('acepta el día del lanzamiento y después, sin aviso', () => {
     expect(validateEdition('3', '2026-09-04', [BT26])).toBe(true)
+    expect(editionWarning('3', '2026-09-04', [BT26])).toBeNull()
+    expect(editionWarning('3', '2026-10-01', [BT26])).toBeNull()
+  })
+
+  it('hasta 90 días antes del lanzamiento: se acepta, pero con aviso (prerelease)', () => {
+    expect(validateEdition('3', '2026-08-30', [BT26])).toBe(true)
+    expect(editionWarning('3', '2026-08-30', [BT26])).toMatch(/5 días anterior al lanzamiento de BT-26/)
+    // Justo en el límite: 2026-06-06 es 90 días antes del 4 de septiembre.
+    expect(validateEdition('3', '2026-06-06', [BT26])).toBe(true)
+    expect(editionWarning('3', '2026-06-06', [BT26])).toMatch(/90 días/)
+  })
+
+  it('más de 90 días antes: es un error', () => {
+    expect(validateEdition('3', '2026-06-05', [BT26])).toMatch(/91 días después del torneo/)
+    expect(editionWarning('3', '2026-06-05', [BT26])).toBeNull()
+  })
+})
+
+describe('editionDaysEarly', () => {
+  it('cuenta los días hasta el lanzamiento, y 0 si el torneo fue después', () => {
+    expect(editionDaysEarly(BT26, '2026-09-01')).toBe(3)
+    expect(editionDaysEarly(BT26, '2026-09-04')).toBe(0)
+    expect(editionDaysEarly(BT26, '2026-12-01')).toBe(0)
   })
 })
 
@@ -77,7 +101,7 @@ describe('toPayload', () => {
       store: '2',
       date: '2026-11-28',
       edition: '3',
-      format: 'evo_cup' as const,
+      event_type: 'evo_cup' as const,
       participants: '24',
       placements: [
         // El usuario eligió un arquetipo y después lo marcó como rogue:
@@ -87,7 +111,13 @@ describe('toPayload', () => {
       ],
     }
     const payload = toPayload(values)
-    expect(payload).toMatchObject({ store: 2, edition: 3, participants: 24, format: 'evo_cup' })
+    expect(payload).toMatchObject({
+      store: 2,
+      country: 'CL',
+      edition: 3,
+      participants: 24,
+      event_type: 'evo_cup',
+    })
     expect(payload.placements[0]).toMatchObject({ archetype: null, rogue_name: 'Gammamon' })
     expect(payload.placements[1]).toMatchObject({ archetype: 3, rogue_name: '' })
   })

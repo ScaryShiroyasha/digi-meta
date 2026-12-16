@@ -4,7 +4,7 @@
  * funcionan directo con register() de react-hook-form.
  */
 import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { CircleAlert, TriangleAlert } from 'lucide-react'
 
 export const controlClass =
   'h-10 w-full rounded-md border border-linea-2 bg-noche px-3 text-sm text-tinta placeholder:text-tinta-3 transition-colors hover:border-tinta-3 focus-visible:border-acento aria-[invalid=true]:border-peligro disabled:opacity-60'
@@ -13,13 +13,18 @@ interface FieldProps {
   label: string
   htmlFor: string
   hint?: string
+  /** Aviso que NO impide enviar el formulario (a diferencia de `error`). */
+  warning?: string | null
   error?: string
   className?: string
   children: ReactNode
 }
 
-/** Etiqueta + control + pista o error. El error reemplaza a la pista. */
-export function Field({ label, htmlFor, hint, error, className = '', children }: FieldProps) {
+/**
+ * Etiqueta + control + un mensaje debajo. Prioridad: error > aviso > pista.
+ * Los tres usan el mismo id que espera aria-describedby del control.
+ */
+export function Field({ label, htmlFor, hint, warning, error, className = '', children }: FieldProps) {
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
       <label htmlFor={htmlFor} className="text-sm font-medium text-tinta">
@@ -28,6 +33,11 @@ export function Field({ label, htmlFor, hint, error, className = '', children }:
       {children}
       {error ? (
         <FieldError id={`${htmlFor}-error`}>{error}</FieldError>
+      ) : warning ? (
+        <p id={`${htmlFor}-hint`} role="status" className="flex items-start gap-1.5 text-xs text-tinta-2">
+          <TriangleAlert aria-hidden className="mt-px size-3.5 shrink-0 text-acento" />
+          {warning}
+        </p>
       ) : hint ? (
         <p id={`${htmlFor}-hint`} className="text-xs text-tinta-3">
           {hint}

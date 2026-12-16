@@ -2,10 +2,10 @@
  * Textos para mostrar. La API devuelve valores ("evo_cup", "Red");
  * la interfaz muestra etiquetas ("Evo-Cup", "Rojo").
  */
-import type { ColorBucket, TournamentFormat } from '@/api/types'
+import type { ColorBucket, EventType, Region } from '@/api/types'
 
-/** Mismas etiquetas que Tournament.Format en Django. */
-export const FORMAT_LABELS: Record<TournamentFormat, string> = {
+/** Mismas etiquetas que Tournament.EventType en Django. */
+export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   store: 'Store Tournament',
   evo_cup: 'Evo-Cup',
   regional: 'Regional',
@@ -14,11 +14,23 @@ export const FORMAT_LABELS: Record<TournamentFormat, string> = {
   regulation_battle: 'Regulation Battle',
 }
 
-export const FORMATS = Object.keys(FORMAT_LABELS) as TournamentFormat[]
+export const EVENT_TYPES = Object.keys(EVENT_TYPE_LABELS) as EventType[]
 
-export function isFormat(value: string | null): value is TournamentFormat {
-  return value !== null && value in FORMAT_LABELS
+export function isEventType(value: string | null): value is EventType {
+  return value !== null && value in EVENT_TYPE_LABELS
 }
+
+/** Mismas etiquetas que Country.Region en Django, en el orden en que se muestran. */
+export const REGION_LABELS: Record<Region, string> = {
+  south_america: 'América del Sur',
+  north_america: 'América del Norte y Central',
+  europe: 'Europa',
+  asia: 'Asia',
+  oceania: 'Oceanía',
+  africa: 'África',
+}
+
+export const REGIONS = Object.keys(REGION_LABELS) as Region[]
 
 export const COLOR_LABELS: Record<ColorBucket, string> = {
   Red: 'Rojo',
