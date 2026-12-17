@@ -1,6 +1,6 @@
 from django.contrib import admin, messages
 
-from .models import Placement, Tournament
+from .models import Placement, Tournament, Country
 
 
 class PlacementInline(admin.TabularInline):
@@ -19,8 +19,8 @@ class PlacementInline(admin.TabularInline):
 
 @admin.register(Tournament)
 class TournamentAdmin(admin.ModelAdmin):
-    list_display = ["date", "store", "event_type", "participants", "status"]
-    list_filter = ["status", "event_type", "store"]
+    list_display = ["date", "store", "event_type", "participants", "status", "country"]
+    list_filter = ["status", "event_type", "store", "country__region"]
     date_hierarchy = "date"  # navegación por año y mes arriba del listado
     autocomplete_fields = ["store"]
     inlines = [PlacementInline]
@@ -34,6 +34,13 @@ class TournamentAdmin(admin.ModelAdmin):
         if obj.edition_warning:
             self.message_user(request, obj.edition_warning, level=messages.WARNING)
 
+    def get_changeform_initial_data(self, request):
+        initial = super().get_changeform_initial_data(request)
+        chile = Country.objects.filter(code="CL").first()
+        if chile:
+            initial.setdefault("country", chile.pk)
+        return initial
+    
     @admin.action(description="Aprobar torneos seleccionados")
     def approve(self, request, queryset):
         # update() cambia todas las filas seleccionadas con UNA sola consulta SQL.

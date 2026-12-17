@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Archetype, Color, Store, Edition
+from .models import Archetype, Color, Store, Edition, Country
 
 
 @admin.register(Store)
@@ -35,3 +35,9 @@ class ArchetypeAdmin(admin.ModelAdmin):
 class EditionAdmin(admin.ModelAdmin):
     list_display = ["code", "name", "slug", "release_date"]
     prepopulated_fields = {"slug": ["code"]}
+
+@admin.register(Country)
+class CountryAdmin(admin.ModelAdmin):
+    list_display = ["code", "name", "region"]
+    list_filter = ["region"]
+    search_fields = ["name", "code"]

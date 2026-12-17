@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
-from catalog.models import Archetype, Store, Edition
+from catalog.models import Archetype, Store, Edition, Country
 # Un torneo puede jugarse antes del lanzamiento de su edición (prereleases,
 # atrasos), pero más de 90 días antes es casi seguro un error.
 EDITION_EARLY_LIMIT_DAYS = 90
@@ -67,6 +67,13 @@ class Tournament(models.Model):
         related_name="tournaments",
         verbose_name="edición"
     )
+
+    country = models.ForeignKey(
+        Country,
+        on_delete=models.PROTECT,
+        related_name="tournaments",
+        verbose_name="país",
+    )
     # auto_now_add: se llena solo al crear. auto_now: se actualiza en cada save().
     created_at = models.DateTimeField("creado", auto_now_add=True)
     updated_at = models.DateTimeField("actualizado", auto_now=True)
@@ -94,7 +101,6 @@ class Tournament(models.Model):
         return max((self.edition.release_date - self.date).days, 0)
 
     def __str__(self):
-        # get_format_display() devuelve la etiqueta ("Evo-Cup"), no el valor ("evo_cup").
         return f"{self.store} · {self.date:%d-%m-%Y} · {self.get_event_type_display()}"
 
     def clean(self):

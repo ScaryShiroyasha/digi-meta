@@ -93,3 +93,26 @@ class Archetype(models.Model):
         if n == 2:
             return "Dual"
         return "Multicolor"
+
+
+class Country(models.Model):
+    class Region(models.TextChoices):
+        SOUTH_AMERICA = "south_america", "América del Sur"
+        NORTH_AMERICA = "north_america", "América del Norte y Central"
+        EUROPE = "europe", "Europa"
+        ASIA = "asia", "Asia"
+        OCEANIA = "oceania", "Oceanía"
+        AFRICA = "africa", "África"
+
+    code = models.CharField("código", max_length=2, unique=True)
+    name = models.CharField("nombre", max_length=100, unique=True)
+    region = models.CharField("región", max_length=20, choices=Region.choices)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "país"
+        verbose_name_plural = "países"
+
+    def __str__(self):
+        return self.name
+    
